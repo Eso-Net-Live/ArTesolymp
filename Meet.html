@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080f20">
+<title>ArTesolymp Meet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{color-scheme:dark;--bg:#080f20;--panel:#111c31;--line:#263650;--accent:#1688df}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#16365d 0,transparent 42%),var(--bg);color:#e8f0fc;font-family:Inter,system-ui,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{touch-action:manipulation;cursor:pointer}
+.panel{background:rgba(17,28,49,.94);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 55px #0003}
+.field{width:100%;background:#0a1426;border:1px solid #30415c;border-radius:12px;padding:12px 14px;color:#f8fafc;outline:none}
+.field:focus{border-color:#38a5f5;box-shadow:0 0 0 3px #1688df25}
+.primary{background:linear-gradient(135deg,#1688df,#2563eb);color:white;border:0;border-radius:12px;padding:12px 16px;font-weight:700}
+.secondary{background:#17263d;color:#e5efff;border:1px solid #344863;border-radius:12px;padding:11px 14px;font-weight:600}
+.muted{color:#91a4c0}.hidden{display:none!important}
+.cardrow{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #2a3c57;border-radius:14px;background:#0b172a}
+.cardrow button{margin-left:auto;white-space:nowrap}
+#toast{position:fixed;z-index:500;bottom:18px;left:50%;transform:translateX(-50%);background:#e8f0fc;color:#101827;padding:11px 16px;border-radius:12px;box-shadow:0 8px 30px #0006;max-width:calc(100vw - 24px);font-size:13px}
+#at-meet-modal{z-index:180}
+#at-meet-toolbar button{min-height:44px}
+#at-meet-modal.at-icon-only #at-meet-toolbar button{font-size:0!important;min-width:48px;min-height:48px;padding:10px!important;position:relative}
+#at-meet-modal.at-icon-only #at-meet-toolbar button:before{font-size:21px;line-height:1}
+#at-meet-modal.at-icon-only #at-mic:before{content:"🎙️"}
+#at-meet-modal.at-icon-only #at-cam:before{content:"📷"}
+#at-meet-modal.at-icon-only #at-screen:before{content:"🖥️"}
+#at-meet-modal.at-icon-only #at-functions:before{content:"☰"}
+#at-meet-modal.at-icon-only #at-hand:before{content:"✋"}
+#at-meet-modal.at-icon-only #at-layout:before{content:"▦"}
+#at-meet-modal.at-icon-only #at-people-toggle:before{content:"👥"}
+#at-meet-modal.at-icon-only #at-mute-all:before{content:"🔇"}
+#at-meet-modal.at-icon-only #at-meet-fullscreen:before{content:"⛶"}
+#at-meet-modal.at-icon-only #at-meet-settings:before{content:"⚙️"}
+#at-meet-modal.at-icon-only #at-mic[aria-pressed="true"]:before{content:"🔇"}
+#at-meet-modal.at-icon-only #at-cam[aria-pressed="true"]:before{content:"🚫"}
+@media(max-width:640px){main{padding:14px!important}.panel{border-radius:16px}#home-grid{grid-template-columns:1fr!important}}
+</style>
+</head>
+<body>
+<header class="max-w-6xl mx-auto px-5 py-5 flex items-center justify-between gap-3">
+  <a href="#" class="flex items-center gap-3 no-underline text-white" onclick="location.reload();return false">
+    <span class="w-11 h-11 rounded-2xl bg-blue-600 flex items-center justify-center font-black text-lg shadow-lg">AT</span>
+    <span><b class="text-xl tracking-tight">ArTes<span class="text-sky-400">olymp</span> Meet</b><small class="block text-[10px] tracking-[.18em] muted uppercase">Video meetings</small></span>
+  </a>
+  <div id="user-area" class="hidden text-right"><div id="user-name" class="font-semibold text-sm"></div><button class="text-xs muted underline" onclick="logout()">Вийти</button></div>
+</header>
+<main class="max-w-6xl mx-auto px-5 pb-12">
+  <section id="auth-view" class="max-w-xl mx-auto mt-10 panel p-6 sm:p-9">
+    <div class="text-center mb-7"><div class="text-5xl mb-4">🎥</div><h1 class="text-3xl font-extrabold">Зустрічі без зайвого</h1><p class="muted mt-2 text-sm">Окрема платформа відеозв’язку ArTesolymp</p></div>
+    <div id="provider-choice"><button class="primary w-full flex items-center justify-center gap-3" onclick="showLoginForm()"><span class="text-xl">🔐</span> Увійти через ArTesolymp</button><p class="text-xs muted text-center mt-4">Використовується ваш наявний акаунт ArTesolymp. Реєстрація тут не створюється.</p></div>
+    <form id="login-form" class="hidden space-y-4" onsubmit="login(event)">
+      <button type="button" class="text-xs muted" onclick="hideLoginForm()">← Назад</button>
+      <div><label class="text-sm font-semibold block mb-1">Електронна пошта</label><input id="email" class="field" type="email" autocomplete="username" required placeholder="name@example.com"></div>
+      <div><label class="text-sm font-semibold block mb-1">Пароль ArTesolymp</label><input id="password" class="field" type="password" autocomplete="current-password" required placeholder="Ваш пароль"></div>
+      <label class="flex gap-2 items-center text-sm muted"><input id="remember" type="checkbox" checked> Не виходити з акаунта на цьому пристрої</label>
+      <p id="auth-error" class="hidden text-sm text-rose-300"></p>
+      <button id="login-btn" class="primary w-full" type="submit">Увійти</button>
+    </form>
+  </section>
+
+  <section id="app-view" class="hidden space-y-6">
+    <div class="panel p-5 sm:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-3"><div><div class="text-xs uppercase tracking-widest text-sky-300 font-bold">ArTesolymp Meet</div><h1 class="text-2xl sm:text-3xl font-extrabold mt-1">Що плануємо?</h1><p class="muted text-sm mt-1">Створіть власну зустріч або приєднайтеся до наявної.</p></div><span class="rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-3 py-1 text-xs">● Акаунт підключено</span></div>
+      <div id="home-grid" class="grid grid-cols-2 gap-3 mt-6">
+        <button class="secondary text-left p-4" onclick="showCreate()"><div class="text-2xl mb-2">＋</div><b>Створити зустріч</b><p class="muted text-xs mt-1">Для користувача або класу</p></button>
+        <button class="secondary text-left p-4" onclick="showCode()"><div class="text-2xl mb-2">⌁</div><b>Увійти за кодом</b><p class="muted text-xs mt-1">Введіть код зустрічі</p></button>
+      </div>
+    </div>
+
+    <section id="create-panel" class="hidden panel p-5 space-y-4">
+      <div class="flex items-center justify-between"><h2 class="text-xl font-bold">Створити зустріч</h2><button class="muted" onclick="hidePanels()">✕</button></div>
+      <div class="flex gap-2 flex-wrap"><button id="scope-user" class="secondary" onclick="setScope('dm')">👤 Користувач</button><button id="scope-class" class="secondary" onclick="setScope('class')">🏫 Клас</button></div>
+      <label class="block text-sm font-semibold" id="target-label">Кому надіслати запрошення<select id="target-select" class="field mt-2"></select></label>
+      <label class="block text-sm font-semibold">Назва зустрічі<input id="meeting-title" class="field mt-2" maxlength="100" value="Зустріч ArTesolymp"></label>
+      <p id="target-hint" class="text-xs muted">Виберіть користувача зі списку ваших контактів.</p>
+      <button class="primary w-full" onclick="createMeeting()">Створити та увійти</button>
+    </section>
+
+    <section id="code-panel" class="hidden panel p-5 space-y-3">
+      <div class="flex items-center justify-between"><h2 class="text-xl font-bold">Вхід за кодом</h2><button class="muted" onclick="hidePanels()">✕</button></div>
+      <label class="text-sm font-semibold block">Код / ID зустрічі<input id="meeting-code" class="field mt-2" placeholder="meet_..." autocomplete="off"></label>
+      <p class="text-xs muted">Введіть повний код або ID, який надіслав організатор. Доступ перевіряється сервером.</p>
+      <button class="primary w-full" onclick="joinByCode()">Приєднатися</button>
+    </section>
+
+    <section class="panel p-5">
+      <div class="flex items-center justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Доступні зустрічі</h2><p class="muted text-xs mt-1">Зустрічі, до яких ваш акаунт має доступ.</p></div><button class="secondary text-xs" onclick="refreshMeetings()">↻ Оновити</button></div>
+      <div id="meeting-list" class="space-y-2"><p class="muted text-sm">Завантаження…</p></div>
+    </section>
+  </section>
+</main>
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbyWKN8Vc8bJlv2BP6ls_oMEuw-j73N574JgVykXape66nHm3hOR0YK90mBIdF149Ykr/exec";
+let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
+let currentUser = null, currentScope = "dm", contacts = [], classes = [], toastTimer = null;
+function showNotification(message){const t=document.getElementById("toast");t.textContent=String(message||"");t.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),3600);}
+async function apiRequest(action,payload={}) {
+  if(!API_URL) throw new Error("Не налаштовано адресу ArTesolymp API.");
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...payload,action,token:authToken})});
+  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){throw new Error("API повернув не JSON. Перевірте доступність Apps Script Web App.");}
+  if(!response.ok||data.ok===false)throw new Error(data.error||"Помилка API.");
+  return data;
+}
+function showLoginForm(){document.getElementById("provider-choice").classList.add("hidden");document.getElementById("login-form").classList.remove("hidden");document.getElementById("email").focus();}
+function hideLoginForm(){document.getElementById("login-form").classList.add("hidden");document.getElementById("provider-choice").classList.remove("hidden");}
+async function login(e){
+  e.preventDefault();const btn=document.getElementById("login-btn"),err=document.getElementById("auth-error");err.classList.add("hidden");btn.disabled=true;btn.textContent="Перевірка…";
+  try{const data=await apiRequest("login",{email:document.getElementById("email").value.trim().toLowerCase(),password:document.getElementById("password").value,rememberMe:document.getElementById("remember").checked});
+    if(!data.token||!data.user)throw new Error("ArTesolymp не повернув сесію.");
+    authToken=data.token;currentUser=data.user;
+    sessionStorage.removeItem("artesolymp_token");localStorage.removeItem("artesolymp_remember_token");
+    if(document.getElementById("remember").checked)localStorage.setItem("artesolymp_remember_token",authToken);else sessionStorage.setItem("artesolymp_token",authToken);
+    await enterApp();
+  }catch(ex){err.textContent=ex.message||"Не вдалося увійти.";err.classList.remove("hidden");}
+  finally{btn.disabled=false;btn.textContent="Увійти";}
+}
+async function enterApp(){
+  const b=await apiRequest("bootstrap");currentUser=b.user||currentUser;
+  document.getElementById("auth-view").classList.add("hidden");document.getElementById("app-view").classList.remove("hidden");document.getElementById("user-area").classList.remove("hidden");
+  document.getElementById("user-name").textContent=currentUser.name||currentUser.email;
+  await loadTargets();await refreshMeetings();
+}
+async function logout(){try{if(authToken)await apiRequest("logout")}catch(_){}authToken="";currentUser=null;localStorage.removeItem("artesolymp_remember_token");sessionStorage.removeItem("artesolymp_token");document.getElementById("app-view").classList.add("hidden");document.getElementById("user-area").classList.add("hidden");document.getElementById("auth-view").classList.remove("hidden");hideLoginForm();}
+function hidePanels(){document.getElementById("create-panel").classList.add("hidden");document.getElementById("code-panel").classList.add("hidden");}
+function showCreate(){hidePanels();document.getElementById("create-panel").classList.remove("hidden");loadTargets();}
+function showCode(){hidePanels();document.getElementById("code-panel").classList.remove("hidden");document.getElementById("meeting-code").focus();}
+function setScope(scope){currentScope=scope;document.getElementById("scope-user").classList.toggle("ring-2",scope==="dm");document.getElementById("scope-class").classList.toggle("ring-2",scope==="class");document.getElementById("target-label").firstChild.textContent=scope==="dm"?"Користувач":"Клас";document.getElementById("target-hint").textContent=scope==="dm"?"Виберіть користувача зі списку доступних контактів ArTesolymp.":"Виберіть клас, у якому ви є учасником.";renderTargets();}
+async function loadTargets(){
+  try{const [d,c]=await Promise.all([apiRequest("globerDmInbox"),apiRequest("globerClassList")]);contacts=(d.threads||[]).map(x=>({id:String(x.withId||x.userId||""),name:String(x.name||x.withName||"Користувач")})).filter(x=>x.id);classes=(c.classes||[]).map(x=>({id:String(x.classId),name:String(x.name||"Клас")})).filter(x=>x.id);renderTargets();}
+  catch(e){showNotification("Не вдалося завантажити користувачів і класи: "+e.message);}
+}
+function renderTargets(){const s=document.getElementById("target-select");if(!s)return;const arr=currentScope==="dm"?contacts:classes;s.innerHTML=arr.length?arr.map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join(""):'<option value="">Немає доступних записів</option>';}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function createMeeting(){
+  const target=document.getElementById("target-select").value;if(!target){showNotification(currentScope==="dm"?"У списку немає доступних контактів.":"У вас немає доступних класів.");return;}
+  const title=document.getElementById("meeting-title").value.trim()||"Зустріч ArTesolymp";
+  try{await window.ATMeet.start(currentScope,target,title,currentScope==="dm"?{peerId:target}:{});}catch(e){showNotification(e.message||"Не вдалося створити зустріч.");}
+}
+async function joinByCode(){const id=document.getElementById("meeting-code").value.trim();if(!id){showNotification("Введіть код зустрічі.");return;}try{await window.ATMeet.join(id,false,"ArTesolymp Meet");}catch(e){showNotification(e.message||"Не вдалося приєднатися.");}}
+async function refreshMeetings(){
+  const host=document.getElementById("meeting-list");host.innerHTML='<p class="muted text-sm">Завантаження…</p>';
+  try{const r=await apiRequest("globerMeetList");const items=r.meetings||[];if(!items.length){host.innerHTML='<p class="muted text-sm py-3">Зараз немає доступних активних зустрічей.</p>';return;}
+    host.innerHTML=items.map(m=>`<div class="cardrow"><div class="min-w-0 flex-1"><b class="block truncate">${escapeHtml(m.title||"Зустріч")}</b><span class="text-xs muted">${escapeHtml(m.creator||"Учасник")} · ${escapeHtml(m.scope==="class"?"Клас":m.scope==="dm"?"Особиста":"Зустріч")}</span><span class="block text-[10px] muted truncate">${escapeHtml(m.meetingId)}</span></div><button class="primary text-xs" data-join="${escapeHtml(m.meetingId)}" data-title="${escapeHtml(m.title||"ArTesolymp Meet")}">Увійти</button></div>`).join("");
+    host.querySelectorAll("[data-join]").forEach(b=>b.onclick=()=>window.ATMeet.join(b.dataset.join,false,b.dataset.title));
+  }catch(e){host.innerHTML=`<p class="text-sm text-rose-300">${escapeHtml(e.message)}</p>`;}
+}
+document.addEventListener("DOMContentLoaded",async()=>{if(authToken){try{await enterApp();}catch(e){authToken="";localStorage.removeItem("artesolymp_remember_token");sessionStorage.removeItem("artesolymp_token");showNotification("Сесія завершилася. Увійдіть знову.");}}});
+</script>
+<script>
+/* =====================================================================
+ * ArTesolymp Meet + Chess client
+ * LiveKit is used for real multi-user audio/video. Chess is available
+ * separately for user-vs-user challenges and is not embedded in Meet.
+ * ===================================================================== */
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const api = (action, payload) => apiRequest(action, payload || {});
+  const toast = msg => { if (typeof showNotification === "function") showNotification(msg); else alert(msg); };
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let liveRoom = null, currentMeet = null;
+  let bgProcessor = null, bgObjectUrl = null, currentGame = null, chessLibPromise = null, gamePoll = null, gameClockTimer = null, chosenSquare = null, meetStateTimer = null;
+  let meetNameMap = {}, meetDevices = { audioinput:[], videoinput:[], audiooutput:[] }, meetPrefs = {};
+  let meetChatTimer = null, meetChatLoading = false, meetChatSignature = "";
+  const remoteEls = new Map();
+  let handRaised = false, meetGridMode = true, meetStartedAt = 0;
+  const glyphs = { wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟︎" };
+
+  function loadScript(src, globalName) {
+    if (window[globalName]) return Promise.resolve(window[globalName]);
+    return new Promise((resolve, reject) => {
+      const existing = Array.from(document.scripts).find(x => x.src === src);
+      if (existing) {
+        existing.addEventListener("load", () => resolve(window[globalName]), { once:true });
+        existing.addEventListener("error", reject, { once:true });
+        if (window[globalName]) resolve(window[globalName]);
+        return;
+      }
+      const script = document.createElement("script"); script.src = src; script.async = true;
+      script.onload = () => window[globalName] ? resolve(window[globalName]) : reject(new Error("SDK не завантажився."));
+      script.onerror = () => reject(new Error("Не вдалося завантажити SDK відеозустрічі."));
+      document.head.appendChild(script);
+    });
+  }
+  function loadChessLib() {
+    if (!chessLibPromise) chessLibPromise = import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js");
+    return chessLibPromise;
+  }
+  function meetShell() {
+    let root = $("at-meet-modal"); if (root) return root;
+    if (!$("at-meet-fullscreen-style")) {
+      const style = document.createElement("style"); style.id = "at-meet-fullscreen-style";
+      style.textContent = `
+        #at-meet-modal:fullscreen { padding:0 !important; background:#020617 !important; }
+        #at-meet-modal:fullscreen > div { max-width:none !important; border:0 !important; border-radius:0 !important; }
+        #at-meet-videos [data-participant$=":screen"]:fullscreen { width:100vw !important; height:100vh !important; max-width:none !important; min-height:0 !important; aspect-ratio:auto !important; border:0 !important; border-radius:0 !important; background:#000 !important; }
+        #at-meet-videos [data-participant$=":screen"]:fullscreen video { width:100% !important; height:100% !important; object-fit:contain !important; }
+        #at-meet-modal[data-meet-theme="violet"] .at-meet-accent { background:#6d28d9 !important; }
+        #at-meet-modal[data-meet-theme="emerald"] .at-meet-accent { background:#047857 !important; }
+        #at-meet-modal[data-meet-theme="rose"] .at-meet-accent { background:#be123c !important; }
+        #at-meet-modal[data-meet-theme="light"] { background:#e2e8f0 !important; color:#0f172a !important; }
+        #at-meet-modal[data-meet-theme="light"] > div { background:#f8fafc !important; color:#0f172a !important; border-color:#cbd5e1 !important; }
+        #at-meet-modal[data-meet-density="compact"] #at-meet-videos > div { min-height:8rem; }
+        #at-meet-modal[data-meet-density="compact"] #at-meet-videos { gap:.35rem !important; }
+        #at-meet-modal[data-meet-density="compact"] #at-meet-toolbar button { padding:.45rem .65rem !important; }
+        #at-meet-modal.at-hide-chat #at-meet-chat-panel { display:none !important; }
+        #at-meet-layout { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(280px,360px) !important; grid-template-rows:minmax(0,1fr) !important; flex:1 1 0%; min-height:0; min-width:0; align-items:stretch; overflow:hidden; }
+        #at-meet-main { min-width:0; min-height:0; overflow-y:auto; }
+        /* Keep the Meet chat composer anchored to the bottom of the right sidebar. */
+        #at-meet-chat-panel { display:flex !important; flex-direction:column !important; align-self:stretch; box-sizing:border-box; min-width:0; min-height:0; height:auto; max-height:none; overflow:hidden; }
+        #at-meet-chat { display:block; flex:1 1 0% !important; min-height:0 !important; height:auto !important; max-height:none !important; overflow-y:auto !important; overscroll-behavior:contain; }
+        #at-meet-chat-composer { display:flex; flex:0 0 auto; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.5rem; }
+        #at-meet-chat-input { min-width:0; min-height:40px; flex:1 1 8rem; }
+        #at-meet-chat-files-label, #at-meet-chat-progress { flex:0 0 auto; min-width:0; }
+        #at-meet-chat-panel:fullscreen { display:flex!important;flex-direction:column!important;width:100vw!important;height:100vh!important;max-height:none!important;min-height:0!important;box-sizing:border-box!important;margin:0!important;background:#0f172a!important;padding:1rem!important;border:0!important;border-radius:0!important; }
+        #at-meet-chat-panel:fullscreen #at-meet-chat { flex:1 1 0%!important;min-height:0!important;max-height:none!important; }
+        #at-meet-stage iframe { width:100%;height:100%;min-height:60vh;border:0;border-radius:.75rem;background:#fff; }
+        @media(max-width:760px){#at-meet-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(220px,38vh)!important}#at-meet-chat-panel{height:auto;max-height:38vh;margin:.5rem!important}#at-meet-chat{flex:1 1 0%!important;min-height:0!important;max-height:none!important}#at-meet-main{overflow-y:auto}#at-meet-stage iframe{min-height:45vh}}
+      `;
+      document.head.appendChild(style);
+    }
+    document.body.insertAdjacentHTML("beforeend", `
+      <div id="at-meet-modal" class="hidden fixed inset-0 z-[180] bg-slate-950 text-slate-100 p-2 sm:p-4">
+        <div class="w-full h-full max-w-[1500px] mx-auto flex flex-col rounded-2xl border border-slate-700 bg-slate-900 overflow-hidden shadow-2xl">
+          <header class="flex flex-wrap items-center gap-2 p-3 border-b border-slate-700">
+            <div class="flex-1 min-w-[150px]"><div id="at-meet-title" class="font-black text-lg">ArTesolymp Meet</div><div id="at-meet-state" class="text-xs text-slate-400">Підключення…</div><div id="at-meet-count" class="text-[11px] text-slate-500">Учасників: 0</div></div>
+            <button id="at-audio-unlock" class="hidden px-3 py-2 text-xs rounded-xl bg-amber-700 hover:bg-amber-600">🔊 Увімкнути звук</button>
+            <button id="at-meet-copy" class="px-3 py-2 text-xs rounded-xl border border-slate-600 hover:bg-slate-800">🔗 Запросити</button>
+            <button id="at-meet-end" class="px-3 py-2 text-xs rounded-xl bg-rose-700 hover:bg-rose-600">Завершити</button>
+            <button id="at-meet-close" class="px-3 py-2 text-xs rounded-xl border border-slate-600">Вийти ✕</button>
+          </header>
+          <div id="at-meet-layout" class="flex-1 min-h-0">
+            <section id="at-meet-main" class="min-h-0 flex flex-col p-3 gap-3 overflow-y-auto">
+              <div id="at-meet-videos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 content-start">
+                <div class="rounded-xl border border-slate-700 bg-slate-800 min-h-44 flex items-center justify-center text-slate-400 text-sm">Очікування учасників…</div>
+              </div>
+              <div id="at-meet-toolbar" class="flex flex-wrap items-center justify-center gap-2 py-2 border-y border-slate-700">
+                <button id="at-mic" class="px-4 py-3 rounded-xl bg-slate-700 text-sm">🎤 Увімкнути мікрофон</button>
+                <button id="at-cam" class="px-4 py-3 rounded-xl bg-slate-700 text-sm">📷 Увімкнути камеру</button>
+                <button id="at-screen" class="px-4 py-3 rounded-xl bg-slate-700 text-sm">🖥 Екран + звук</button>
+                <button id="at-functions" class="at-meet-accent px-4 py-3 rounded-xl bg-sky-700 text-sm font-bold">☰ Функції</button>
+              </div>
+              <div id="at-functions-panel" class="hidden rounded-xl border border-slate-700 p-3 space-y-3">
+                <div class="flex flex-wrap gap-2">
+                  <button id="at-meet-fullscreen" class="px-3 py-2 rounded-lg bg-slate-700 text-xs">⛶ На весь екран</button>
+                  <button id="at-hand" class="px-3 py-2 rounded-lg bg-slate-700 text-xs">✋ Підняти руку</button>
+                  <button id="at-layout" class="px-3 py-2 rounded-lg bg-slate-700 text-xs">▦ Сітка</button>
+                  <button id="at-people-toggle" class="px-3 py-2 rounded-lg bg-slate-700 text-xs">👥 Учасники</button>
+                  <button id="at-mute-all" class="hidden px-3 py-2 rounded-lg bg-rose-800 hover:bg-rose-700 text-xs">🔇 Вимкнути всіх</button>
+                  <button id="at-refresh-devices" class="px-3 py-2 rounded-lg bg-slate-700 text-xs">↻ Оновити пристрої</button>
+                  <button id="at-meet-settings" class="px-3 py-2 rounded-lg bg-slate-700 text-xs">🎨 Налаштувати інтерфейс</button>
+                  <button id="at-meet-permissions" class="hidden px-3 py-2 rounded-lg bg-slate-700 text-xs">🛡 Права чату</button>
+                  <button id="at-iframe-demo" class="px-3 py-2 rounded-lg bg-slate-700 text-xs">🧩 Демонстрація iframe</button>
+                  <button id="at-meet-admins" class="hidden px-3 py-2 rounded-lg bg-slate-700 text-xs">👑 Адміністратори</button>
+                </div>
+                <div class="grid sm:grid-cols-3 gap-2 text-xs">
+                  <label class="block">🎤 Мікрофон<select id="at-mic-device" class="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-600"><option value="">Системний за замовчуванням</option></select></label>
+                  <label class="block">📷 Камера<select id="at-cam-device" class="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-600"><option value="">Системна за замовчуванням</option></select></label>
+                  <label class="block">🔊 Динаміки<select id="at-speaker-device" class="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-600"><option value="">Системні за замовчуванням</option></select></label>
+                </div>
+                <div id="at-meet-reactions" class="flex flex-wrap items-center gap-2 text-sm">
+                  <span class="text-slate-400 px-2">Реакції:</span>
+                  <button data-meet-reaction="👍" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700">👍</button>
+                  <button data-meet-reaction="👏" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700">👏</button>
+                  <button data-meet-reaction="❤️" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700">❤️</button>
+                  <button data-meet-reaction="😂" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700">😂</button>
+                  <button data-meet-reaction="🎉" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700">🎉</button>
+                </div>
+                <div class="text-[11px] text-slate-400">Щоб змінити фон, натисніть на власне відео та виберіть розмиття або зображення.</div>
+              </div>
+              <input id="at-bg-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+              <div id="at-meet-people" class="hidden rounded-xl border border-slate-700 p-3 space-y-2"></div>
+              <div id="at-meet-stage" class="hidden rounded-xl border border-slate-600 bg-black p-2 space-y-2" aria-live="polite"></div>
+            </section>
+            <aside id="at-meet-chat-panel" class="rounded-xl border border-slate-700 p-3 m-3 ml-0 flex flex-col overflow-hidden">
+                <div class="flex items-center gap-2 mb-2"><div class="font-bold text-sm flex-1">💬 Чат зустрічі</div><button id="at-meet-chat-fullscreen" class="px-2 py-1 rounded-lg bg-slate-700 text-xs" title="Розгорнути чат на весь екран">⛶ На весь екран</button></div>
+                <div id="at-meet-chat-pinned" class="hidden rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-xs mb-2"></div>
+                <div id="at-meet-chat" class="flex-1 min-h-20 max-h-64 overflow-y-auto space-y-2 text-sm"></div>
+                <div id="at-meet-chat-composer" class="flex flex-wrap gap-2 mt-2 items-center"><input id="at-meet-chat-input" maxlength="500" class="min-w-0 flex-1 rounded-lg px-3 py-2 bg-slate-800 border border-slate-700 text-sm" placeholder="Повідомлення учасникам…"><button id="at-meet-chat-files-btn" class="px-3 py-2 rounded-lg border border-slate-700 text-xs">📎 Файли</button><input id="at-meet-chat-files" type="file" multiple accept="image/*,video/*,*/*" class="hidden"><button id="at-meet-chat-send" class="px-4 rounded-lg bg-sky-700 text-sm">➤</button></div>
+                <div id="at-meet-chat-files-label" class="text-[10px] text-slate-400 mt-1"></div><div id="at-meet-chat-progress" class="text-[10px] text-slate-400"></div>
+            </aside>
+          </div>
+        </div>
+      </div>`);
+    root = $("at-meet-modal");
+    $("at-meet-close").onclick = leaveMeeting;
+    $("at-audio-unlock").onclick = async () => {
+      if (!liveRoom) return;
+      try { await liveRoom.startAudio(); $("at-audio-unlock").classList.add("hidden"); toast("Звук зустрічі увімкнено."); }
+      catch (e) { toast("Не вдалося увімкнути звук: " + e.message); }
+    };
+    $("at-meet-end").onclick = async () => {
+      if (!currentMeet || !currentMeet.isMine) return leaveMeeting();
+      if (!confirm("Завершити цю зустріч для всіх учасників?")) return;
+      try { await api("globerMeetEnd", { meetingId:currentMeet.meetingId }); toast("Зустріч завершено для всіх."); } catch(e) { toast(e.message); }
+      await leaveMeeting();
+    };
+    $("at-meet-copy").onclick = async () => {
+      if (!currentMeet) return;
+      const link = makeMeetLink(currentMeet.meetingId);
+      try { await navigator.clipboard.writeText(link); toast("Посилання на зустріч скопійовано."); } catch(_) { prompt("Скопіюйте посилання на зустріч:", link); }
+    };
+    $("at-mic").onclick = toggleMic;
+    $("at-cam").onclick = toggleCam;
+    $("at-screen").onclick = toggleScreen;
+    $("at-functions").onclick = () => $("at-functions-panel").classList.toggle("hidden");
+    $("at-meet-fullscreen").onclick = toggleMeetFullscreen;
+    $("at-hand").onclick = toggleRaiseHand;
+    $("at-layout").onclick = toggleMeetLayout;
+    $("at-mute-all").onclick = muteAllParticipants;
+    $("at-people-toggle").onclick = () => { const el=$("at-meet-people"); el.classList.toggle("hidden"); if(!el.classList.contains("hidden"))renderMeetPeople(); };
+    $("at-meet-settings").onclick = openMeetSettings;
+    $("at-refresh-devices").onclick = refreshMeetDevices;
+    if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener("devicechange",refreshMeetDevices);
+    $("at-mic-device").onchange = ev => setMeetDevice("audioinput", ev.target.value);
+    $("at-cam-device").onchange = ev => setMeetDevice("videoinput", ev.target.value);
+    $("at-speaker-device").onchange = ev => setMeetDevice("audiooutput", ev.target.value);
+    $("at-meet-reactions").addEventListener("click", ev => {
+      const btn = ev.target.closest("[data-meet-reaction]");
+      if (btn) sendMeetReaction(btn.dataset.meetReaction);
+    });
+    $("at-bg-file").onchange = useVirtualBackground;
+    $("at-meet-chat-send").onclick = sendMeetChat;
+    $("at-meet-chat-fullscreen").onclick = async () => { const panel=$("at-meet-chat-panel"); try { if(document.fullscreenElement===panel) await document.exitFullscreen(); else if(panel.requestFullscreen) await panel.requestFullscreen(); else toast("Повноекранний режим чату не підтримується цим браузером."); } catch(e) { toast("Не вдалося розгорнути чат: "+e.message); } };
+    $("at-meet-chat-files-btn").onclick = () => $("at-meet-chat-files").click();
+    $("at-meet-chat-files").onchange = e => { const fs=Array.from(e.target.files||[]).slice(0,5); $("at-meet-chat-files-label").textContent=fs.map(f=>f.name).join(" · ")+(e.target.files.length>5?" · лише перші 5":""); applyMeetChatPermissions(currentMeet&&currentMeet.permissions); };
+    $("at-meet-chat-input").addEventListener("keydown", e => { if (e.key === "Enter") sendMeetChat(); });
+    $("at-meet-chat").onclick = async e => { if(window.ATMessageUI&&await window.ATMessageUI.handle(e,"meet",currentMeet&&currentMeet.meetingId,async()=>{await loadMeetChat();try{await publishMeetSignal("at-meet-chat-refresh",{updated:true});}catch(_){}}))return;const b=e.target.closest("[data-meet-pin]");if(!b||!currentMeet)return;try{await api("globerMeetChatPin",{meetingId:currentMeet.meetingId,messageId:b.dataset.meetPin,pinned:b.dataset.pinned!=="true"});await loadMeetChat();}catch(er){toast(er.message);} };
+    $("at-meet-permissions").onclick = openMeetPermissions;
+    $("at-iframe-demo").onclick = shareMeetIframe;
+    $("at-meet-admins").onclick = () => { const el=$("at-meet-people"); if(el.classList.contains("hidden"))el.classList.remove("hidden"); renderMeetPeople(); el.scrollIntoView({behavior:"smooth",block:"nearest"}); };
+    return root;
+  }
+  function makeMeetLink(id) {
+    const u = new URL(window.location.href); u.searchParams.set("meet", id); u.hash = ""; return u.toString();
+  }
+  async function announceMeeting(scope, scopeId, peerId, link, title) {
+    const text = "📹 Відеозустріч «" + String(title || "ArTesolymp Meet") + "»\nПриєднатися: " + link;
+    if (scope === "dm") await api("globerDmSend", { userId:peerId, text });
+    else if (scope === "community") await api("globerCommunitySend", { communityId:scopeId, text });
+    else if (scope === "class") await api("globerCxChatSend", { classId:scopeId, text });
+  }
+  async function start(scope, scopeId, title, options) {
+    const opts = options || {};
+    const r = await api("globerMeetStart", { scope, scopeId, peerId:opts.peerId || "", title:title || "Зустріч ArTesolymp" });
+    const link = makeMeetLink(r.meetingId);
+    try { await announceMeeting(scope, scopeId, opts.peerId || "", link, title); }
+    catch(e) { toast("Зустріч створено. Посилання можна скопіювати; повідомлення не надіслано: " + e.message); }
+    return join(r.meetingId, true, title || r.title);
+  }
+  async function join(id, isMine, title) {
+    if (!id) throw new Error("Не вказано ID зустрічі.");
+    if (liveRoom) await leaveMeeting();
+    const root = meetShell(); root.classList.remove("hidden");
+    $("at-meet-title").textContent = title || "ArTesolymp Meet";
+    $("at-meet-state").textContent = "Перевірка доступу…";
+    // persistentBotPanel is not part of this frontend build; guard the optional legacy panel reference.
+    if (typeof persistentBotPanel !== "undefined" && persistentBotPanel && persistentBotPanel.classList) {
+      persistentBotPanel.classList.add("hidden");
+    }
+    $("at-meet-videos").innerHTML = "";
+    $("at-meet-chat").innerHTML = "";
+    $("at-meet-end").classList.toggle("hidden", !isMine);
+    currentMeet = { meetingId:id, isMine:!!isMine, title:title || "ArTesolymp Meet" };
+    try {
+      const credentials = await api("globerMeetToken", { meetingId:id });
+      currentMeet.isMine = !!credentials.isCreator;
+      currentMeet.isCreator = !!credentials.isCreator;
+      currentMeet.scope = credentials.scope; currentMeet.scopeId = credentials.scopeId;
+      currentMeet.createdAt = credentials.createdAt || new Date().toISOString();
+      currentMeet.creatorId = credentials.creatorId || "";
+      currentMeet.isModerator = !!credentials.isModerator;
+      currentMeet.permissions = credentials.permissions || {allowGif:true,allowPhoto:true,allowVideo:true,allowFile:true,allowText:true};
+      currentMeet.adminIds = credentials.adminIds || {};
+      currentMeet.roomName = credentials.roomName || "";
+      $("at-meet-permissions").classList.toggle("hidden", !currentMeet.isModerator);
+      $("at-meet-admins").classList.toggle("hidden", !currentMeet.isCreator);
+      currentMeet.title = credentials.title || currentMeet.title;
+      const nameData = await api("globerMeetNames", { meetingId:id }); meetNameMap = nameData.names || {}; currentMeet.adminIds = nameData.adminIds || currentMeet.adminIds || {};
+      meetStartedAt = Date.now(); handRaised = false;
+      if ($("at-hand")) $("at-hand").textContent = "✋ Підняти руку";
+      if ($("at-mute-all")) $("at-mute-all").classList.toggle("hidden", !currentMeet.isModerator);
+      $("at-meet-title").textContent = currentMeet.title;
+      $("at-meet-end").classList.toggle("hidden", !currentMeet.isMine);
+      $("at-meet-state").textContent = "Завантаження відеозв’язку…";
+      const LK = await loadScript("https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/dist/livekit-client.umd.min.js", "LivekitClient");
+      if (!LK || !LK.Room) throw new Error("LiveKit SDK не завантажився.");
+      const room = new LK.Room({ adaptiveStream:true, dynacast:true }); liveRoom = room;
+      room.on(LK.RoomEvent.TrackSubscribed, (track, publication, participant) => addParticipantTrack(track, participant, false));
+      room.on(LK.RoomEvent.TrackUnsubscribed, (track, publication, participant) => removeParticipantTrack(track, participant));
+      room.on(LK.RoomEvent.ParticipantConnected, participant => { addParticipantTile(participant, false); updateMeetCount(); renderMeetPeople(); });
+      room.on(LK.RoomEvent.ParticipantDisconnected, participant => { removeParticipantTile(participant); updateMeetCount(); renderMeetPeople(); });
+      if (LK.RoomEvent.TrackMuted) room.on(LK.RoomEvent.TrackMuted, (publication, participant) => refreshModeratorButton(participant));
+      if (LK.RoomEvent.TrackUnmuted) room.on(LK.RoomEvent.TrackUnmuted, (publication, participant) => refreshModeratorButton(participant));
+      room.on(LK.RoomEvent.LocalTrackPublished, (publication, participant) => { if (publication.track) addParticipantTrack(publication.track, participant, true); });
+      room.on(LK.RoomEvent.LocalTrackUnpublished, (publication, participant) => {
+        if (publication.track) removeParticipantTrack(publication.track, participant);
+        if (String(publication.source || "").toLowerCase().includes("screen")) {
+          const screenBtn = $("at-screen"); if (screenBtn) screenBtn.textContent = "🖥 Екран + звук";
+        }
+      });
+      room.on(LK.RoomEvent.DataReceived, (payload, participant, kind, topic) => receiveMeetChat(payload, participant, topic));
+      room.on(LK.RoomEvent.AudioPlaybackStatusChanged, () => {
+        const unlock = $("at-audio-unlock"); if (unlock) unlock.classList.toggle("hidden", !!room.canPlaybackAudio);
+      });
+      room.on(LK.RoomEvent.Disconnected, () => { $("at-meet-state").textContent = "Зв’язок перервано."; });
+      await room.connect(credentials.serverUrl, credentials.token);
+      $("at-audio-unlock").classList.toggle("hidden", !!room.canPlaybackAudio);
+      $("at-meet-state").textContent = "Підключено · камера та мікрофон вимкнені, доки ви їх не ввімкнете.";
+      room.remoteParticipants.forEach(p => { addParticipantTile(p, false); p.trackPublications.forEach(pub => { if (pub.track) addParticipantTrack(pub.track, p, false); }); });
+      updateMeetCount();
+      await refreshMeetDevices();
+      applyMeetPrefs();
+      // Keep permissions explicit: joining a meeting never silently turns on the camera or microphone.
+      await room.localParticipant.setMicrophoneEnabled(false);
+      await room.localParticipant.setCameraEnabled(false);
+      addParticipantTile(room.localParticipant, true);
+      await loadMeetChat();
+      if(meetChatTimer)clearInterval(meetChatTimer);
+      meetChatTimer=setInterval(()=>{ if(currentMeet&&liveRoom)loadMeetChat().catch(()=>{}); },5000);
+      if(meetStateTimer)clearInterval(meetStateTimer);
+      meetStateTimer=setInterval(async()=>{
+        const activeId=currentMeet&&currentMeet.meetingId;if(!activeId)return;
+        updateMeetCount();
+        try{const st=await api("globerMeetState",{meetingId:activeId});if(st.status!=="active"&&currentMeet&&currentMeet.meetingId===activeId){toast("Зустріч завершена.");await leaveMeeting();}}
+        catch(err){const msg=String(err.message||"");if((msg.includes("більше не маєте доступу")||msg.includes("заблоковано"))&&currentMeet&&currentMeet.meetingId===activeId){toast(msg.includes("заблоковано")?"Адміністратор заборонив доступ до цієї зустрічі.":"Доступ до зустрічі втрачено.");await leaveMeeting();}}
+      },5000);
+      toast("Ви приєдналися до ArTesolymp Meet.");
+    } catch(e) {
+      $("at-meet-state").textContent = e.message || "Не вдалося підключитися.";
+      toast(e.message || "Не вдалося підключитися до зустрічі.");
+      if (liveRoom) { try { await liveRoom.disconnect(); } catch(_){} liveRoom=null; }
+    }
+  }
+  function meetParticipantName(participant) {
+    const identity = String(participant && participant.identity || "");
+    const uid = identity.replace(/^at_/, "");
+    const mapped = meetNameMap[uid] || "";
+    const raw = String(participant && participant.name || "").trim();
+    if (mapped && (!raw || /^(?:учасник|participant|user)(?:\s|$)/i.test(raw) || raw.endsWith(uid.slice(-5)))) return mapped;
+    return raw || mapped || "Учасник";
+  }
+  function addParticipantTile(participant, local, keyOverride) {
+    const key = keyOverride || String(participant.identity || (local ? "me" : "participant"));
+    if (remoteEls.has(key)) return remoteEls.get(key);
+    const wrap = document.createElement("div"); wrap.className = "relative min-h-44 aspect-video rounded-xl overflow-hidden border border-slate-700 bg-slate-800 flex items-center justify-center";
+    wrap.dataset.participant = key;
+    const placeholder = document.createElement("div"); placeholder.className="text-slate-400 text-sm"; placeholder.textContent=key.endsWith(":screen")?"Очікування демонстрації екрана…":local?"Ви · камера вимкнена":"Учасник підключився"; wrap.appendChild(placeholder);
+    const label = document.createElement("div"); label.className="absolute bottom-2 left-2 rounded-lg bg-black/60 px-2 py-1 text-[11px]";
+    label.textContent=key.endsWith(":screen")?(meetParticipantName(participant)+" · екран"):local?"Ви":meetParticipantName(participant);
+    wrap.appendChild(label);
+    if (key.endsWith(":screen")) {
+      const full = document.createElement("button"); full.type = "button";
+      full.className = "absolute top-2 right-2 z-20 rounded-lg bg-black/70 hover:bg-black px-3 py-2 text-xs";
+      full.textContent = "⛶ На весь екран";
+      full.addEventListener("click", ev => { ev.stopPropagation(); openScreenFullscreen(wrap); });
+      wrap.appendChild(full);
+    } else if (local) {
+      const bgBtn = document.createElement("button"); bgBtn.type = "button";
+      bgBtn.className = "absolute top-2 right-2 z-20 rounded-lg bg-black/70 hover:bg-black px-3 py-2 text-xs";
+      bgBtn.textContent = "🎨 Фон"; bgBtn.addEventListener("click", ev => { ev.stopPropagation(); showBackgroundPicker(); }); wrap.appendChild(bgBtn);
+      wrap.addEventListener("click", ev => { if (!ev.target.closest("button")) showBackgroundPicker(); });
+    } else if (currentMeet && currentMeet.isModerator && (currentMeet.isCreator || (String(participant.identity||"").replace(/^at_/,"") !== String(currentMeet.creatorId||"") && !(currentMeet.adminIds && currentMeet.adminIds[String(participant.identity||"").replace(/^at_/,"")])))) {
+      const manage = document.createElement("button"); manage.type = "button";
+      manage.className = "absolute top-2 right-2 z-20 rounded-lg bg-black/80 hover:bg-black px-3 py-2 text-xs";
+      manage.textContent = "⋯"; manage.title = "Керувати учасником";
+      const menu = document.createElement("div"); menu.className = "hidden absolute top-12 right-2 z-30 min-w-44 rounded-xl border border-slate-600 bg-slate-950 p-1 shadow-xl"; menu.dataset.meetManageMenu = "1";
+      const targetUid=String(participant.identity||"").replace(/^at_/,""),isAdmin=!!(currentMeet.adminIds&&currentMeet.adminIds[targetUid]);
+      menu.innerHTML = '<button data-meet-action="mute" class="block w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-800">🔇 Вимкнути мікрофон</button><button data-meet-action="kick" class="block w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-800">🚪 Викинути із зустрічі</button><button data-meet-action="ban" class="block w-full text-left px-3 py-2 rounded-lg text-xs text-rose-300 hover:bg-slate-800">⛔ Викинути й заборонити вхід</button>'+(currentMeet.isCreator?`<button data-meet-admin-toggle="${esc(targetUid)}" data-enabled="${isAdmin?"false":"true"}" class="block w-full text-left px-3 py-2 rounded-lg text-xs text-amber-300 hover:bg-slate-800">${isAdmin?"♛ Зняти роль адміністратора":"👑 Призначити адміністратором"}</button>`:"");
+      const muteAction=menu.querySelector('[data-meet-action="mute"]');if(muteAction)muteAction.dataset.moderatorMute=key;
+      manage.addEventListener("click", ev => { ev.stopPropagation(); menu.classList.toggle("hidden"); });
+      menu.addEventListener("click", async ev => { ev.stopPropagation(); const admin=ev.target.closest("[data-meet-admin-toggle]"); if(admin){menu.classList.add("hidden");return toggleMeetAdmin(admin.dataset.meetAdminToggle,admin.dataset.enabled==="true");}const action=ev.target.closest("[data-meet-action]"); if(!action)return; menu.classList.add("hidden"); if(action.dataset.meetAction==="mute")return moderatorMuteParticipant(participant); return moderatorRemoveParticipant(participant, action.dataset.meetAction==="ban"); });
+      wrap.append(manage, menu);
+    }
+    $("at-meet-videos").appendChild(wrap); remoteEls.set(key, wrap); renderMeetPeople(); return wrap;
+  }
+  function trackTileKey(track,participant) {
+    const id=String(participant.identity||"participant"), src=String(track&&track.source||"").toLowerCase();
+    return track&&track.kind==="video"&&(src.includes("screen")||src.includes("screenshare"))?id+":screen":id;
+  }
+  function addParticipantTrack(track, participant, local) {
+    // Never attach our own published microphone/screen audio to our speakers.
+    // This prevents local sidetone/feedback while remote participants still hear us.
+    if (local && track.kind === "audio") return;
+    const key=String(participant.identity||(local?"me":"participant")), element=track.attach();
+    element.autoplay=true;element.playsInline=true;
+    if(track.kind==="video"){
+      const tileKey=trackTileKey(track,participant),isScreen=tileKey.endsWith(":screen"),wrap=addParticipantTile(participant,local,tileKey),old=wrap.querySelector("video");
+      element.className="w-full h-full " + (isScreen ? "object-contain bg-black cursor-zoom-in" : "object-cover");
+      if (isScreen) element.addEventListener("dblclick", () => openScreenFullscreen(wrap));
+      if(old)old.remove();
+      const placeholder=wrap.querySelector(":scope > div:not(.absolute)");if(placeholder)placeholder.remove();
+      wrap.insertBefore(element,wrap.firstChild);
+    }else{
+      element.className="hidden";element.dataset.lkAudio="1";document.body.appendChild(element);
+    }
+  }
+  function removeParticipantTrack(track, participant) {
+    const els=track.detach();(Array.isArray(els)?els:[els]).forEach(el=>{if(el&&el.remove)el.remove();});
+    if(track.kind!=="video")return;
+    const key=trackTileKey(track,participant),wrap=remoteEls.get(key);
+    if(key.endsWith(":screen")){if(wrap)wrap.remove();remoteEls.delete(key);return;}
+    if(wrap&&!wrap.querySelector("video")){const p=document.createElement("div");p.className="text-slate-400 text-sm";p.textContent="Камера вимкнена";wrap.insertBefore(p,wrap.firstChild);}
+  }
+  function removeParticipantTile(participant) {
+    const id=String(participant.identity||"");[id,id+":screen"].forEach(key=>{const el=remoteEls.get(key);if(el)el.remove();remoteEls.delete(key);});
+  }
+  async function toggleMic() {
+    if(!liveRoom)return;const next=!(liveRoom.localParticipant.isMicrophoneEnabled);
+    try{
+      const deviceId=$("at-mic-device")&&$("at-mic-device").value || "";
+      await liveRoom.localParticipant.setMicrophoneEnabled(next, { echoCancellation:true, noiseSuppression:true, autoGainControl:true, ...(deviceId?{deviceId}: {}) });
+      $("at-mic").textContent=next?"🔇 Вимкнути мікрофон":"🎤 Увімкнути мікрофон"; await refreshMeetDevices();
+    }catch(e){toast("Мікрофон: "+e.message);}
+  }
+  async function toggleCam() {
+    if(!liveRoom)return;const next=!(liveRoom.localParticipant.isCameraEnabled);
+    try{
+      const deviceId=$("at-cam-device")&&$("at-cam-device").value || "";
+      await liveRoom.localParticipant.setCameraEnabled(next, deviceId?{deviceId}:{});
+      $("at-cam").textContent=next?"📷 Вимкнути камеру":"📷 Увімкнути камеру"; await refreshMeetDevices();
+      if(!next){bgProcessor=null;window.__atBlurOn=false;}
+    }catch(e){toast("Камера: "+e.message);}
+  }
+  async function toggleScreen() {
+    if(!liveRoom)return;
+    const p=liveRoom.localParticipant, next=!(p.isScreenShareEnabled);
+    try{
+      if (next) {
+        // On Chrome/Edge choose a browser tab and enable "Share tab audio".
+        await p.setScreenShareEnabled(true, { audio:{ restrictOwnAudio:true }, systemAudio:"include", suppressLocalAudioPlayback:true });
+        $("at-screen").textContent="⏹ Зупинити демонстрацію";
+        toast("Демонстрацію запущено. Для звуку вкладки оберіть вкладку браузера та увімкніть «Поділитися звуком вкладки».");
+      } else {
+        await p.setScreenShareEnabled(false);
+        $("at-screen").textContent="🖥 Екран + звук";
+      }
+    }catch(e){toast("Демонстрація екрана: "+e.message);}
+  }
+  async function refreshMeetDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      meetDevices = { audioinput:devices.filter(x=>x.kind==="audioinput"), videoinput:devices.filter(x=>x.kind==="videoinput"), audiooutput:devices.filter(x=>x.kind==="audiooutput") };
+      const configs = [["at-mic-device","audioinput","Мікрофон"],["at-cam-device","videoinput","Камера"],["at-speaker-device","audiooutput","Динаміки"]];
+      configs.forEach(([id,kind,label])=>{ const el=$(id);if(!el)return;const saved=localStorage.getItem("atMeetDevice:"+kind)||el.value;el.innerHTML=`<option value="">${kind==="audioinput"?"Системний мікрофон за замовчуванням":kind==="videoinput"?"Системна камера за замовчуванням":"Системні динаміки за замовчуванням"}</option>`+meetDevices[kind].map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||label+" "+(i+1))}</option>`).join("");if(saved&&meetDevices[kind].some(d=>d.deviceId===saved))el.value=saved;});
+    } catch(e) { /* enumeration is optional until the user grants media permissions */ }
+  }
+  async function setMeetDevice(kind, deviceId) {
+    try {
+      localStorage.setItem("atMeetDevice:"+kind, String(deviceId||""));
+      if (!liveRoom || !deviceId) return;
+      const ok=await liveRoom.switchActiveDevice(kind, deviceId);
+      if (ok===false) toast("Пристрій буде вибрано після наступного ввімкнення медіа.");
+      else toast("Пристрій змінено.");
+    } catch(e) { toast("Не вдалося змінити пристрій: "+e.message); }
+  }
+  function meetPrefRead() {
+    try { return JSON.parse(localStorage.getItem("atMeetInterfacePrefs")||"{}"); } catch(_) { return {}; }
+  }
+  function applyMeetPrefs() {
+    const root=$("at-meet-modal"); if(!root)return;
+    meetPrefs=Object.assign({theme:"default",density:"comfortable",chat:true,grid:true,iconOnly:false},meetPrefRead());
+    root.dataset.meetTheme=meetPrefs.theme;root.dataset.meetDensity=meetPrefs.density;root.classList.toggle("at-hide-chat",!meetPrefs.chat);
+    meetGridMode=meetPrefs.grid!==false;root.classList.toggle("at-icon-only",!!meetPrefs.iconOnly);
+    const grid=$("at-meet-videos");if(grid)grid.className=meetGridMode?"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 content-start":"grid grid-cols-1 gap-3 content-start";
+    const btn=$("at-layout");if(btn)btn.textContent=meetGridMode?"▦ Сітка":"▣ Один стовпець";
+  }
+  function openMeetSettings() {
+    const old=$("at-meet-settings-modal");if(old)old.remove();
+    meetPrefs=Object.assign({theme:"default",density:"comfortable",chat:true,grid:true,iconOnly:false},meetPrefRead());
+    const box=document.createElement("div");box.id="at-meet-settings-modal";box.className="fixed inset-0 z-[220] bg-black/70 flex items-center justify-center p-3";
+    box.innerHTML=`<div class="w-full max-w-md rounded-2xl border border-slate-600 bg-slate-900 text-slate-100 p-4 space-y-3"><div class="flex items-center"><b class="flex-1">🎨 Мій інтерфейс Meet</b><button data-pref-close class="px-2 py-1">✕</button></div><label class="block text-xs">Тема<select id="at-pref-theme" class="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-600"><option value="default">Темна синя</option><option value="violet">Фіолетова</option><option value="emerald">Зелена</option><option value="rose">Рожева</option><option value="light">Світла</option></select></label><label class="block text-xs">Розмір елементів<select id="at-pref-density" class="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-600"><option value="comfortable">Зручний</option><option value="compact">Компактний</option></select></label><label class="flex gap-2 items-center text-xs"><input id="at-pref-chat" type="checkbox"> Показувати чат постійно</label><label class="flex gap-2 items-center text-xs"><input id="at-pref-grid" type="checkbox"> Сітка відео (інакше один стовпець)</label><label class="flex gap-2 items-center text-xs"><input id="at-pref-icon-only" type="checkbox"> Приховати підписи кнопок (лише іконки)</label><div class="flex gap-2"><button data-pref-save class="flex-1 rounded-xl bg-sky-700 p-2 text-sm font-bold">Зберегти</button><button data-pref-reset class="rounded-xl border border-slate-600 p-2 text-sm">Скинути</button></div><p class="text-[10px] text-slate-400">Налаштування зберігаються лише в цьому браузері та стосуються вашого вигляду зустрічі.</p></div>`;
+    document.body.appendChild(box);
+    $("at-pref-theme").value=meetPrefs.theme;$("at-pref-density").value=meetPrefs.density;$("at-pref-chat").checked=!!meetPrefs.chat;$("at-pref-grid").checked=!!meetPrefs.grid;$("at-pref-icon-only").checked=!!meetPrefs.iconOnly;
+    box.addEventListener("click",ev=>{if(ev.target===box||ev.target.closest("[data-pref-close]"))box.remove();const save=ev.target.closest("[data-pref-save]");if(save){meetPrefs={theme:$("at-pref-theme").value,density:$("at-pref-density").value,chat:$("at-pref-chat").checked,grid:$("at-pref-grid").checked,iconOnly:$("at-pref-icon-only").checked};localStorage.setItem("atMeetInterfacePrefs",JSON.stringify(meetPrefs));applyMeetPrefs();box.remove();}const reset=ev.target.closest("[data-pref-reset]");if(reset){localStorage.removeItem("atMeetInterfacePrefs");applyMeetPrefs();box.remove();}});
+  }
+  function showBackgroundPicker() {
+    if(!liveRoom)return;
+    const old=$("at-meet-bg-picker");if(old)old.remove();
+    const box=document.createElement("div");box.id="at-meet-bg-picker";box.className="fixed inset-0 z-[225] bg-black/70 flex items-center justify-center p-3";
+    box.innerHTML=`<div class="w-full max-w-sm rounded-2xl border border-slate-600 bg-slate-900 text-slate-100 p-4 space-y-2"><div class="font-bold">🎨 Ваш фон</div><button data-bg-blur class="w-full text-left p-3 rounded-xl bg-slate-800">🌫 Розмити фон</button><button data-bg-image class="w-full text-left p-3 rounded-xl bg-slate-800">🖼 Вибрати власне зображення</button><button data-bg-clear class="w-full text-left p-3 rounded-xl bg-slate-800">🚫 Прибрати ефект</button><button data-bg-close class="w-full p-2 text-xs text-slate-400">Закрити</button></div>`;
+    document.body.appendChild(box);
+    box.addEventListener("click",async ev=>{if(ev.target===box||ev.target.closest("[data-bg-close]")){box.remove();return;}if(ev.target.closest("[data-bg-blur]")){box.remove();return setBlurBackground();}if(ev.target.closest("[data-bg-image]")){box.remove();$("at-bg-file").click();}if(ev.target.closest("[data-bg-clear]")){box.remove();return clearMeetBackground();}});
+  }
+  function renderMeetPeople() {
+    const host=$("at-meet-people");if(!host||!liveRoom)return;
+    const people=[{identity:liveRoom.localParticipant.identity,name:"Ви",local:true},...Array.from(liveRoom.remoteParticipants.values()).map(p=>({identity:p.identity,name:meetParticipantName(p),local:false}))];
+    host.innerHTML=`<div class="font-bold text-sm">👥 Учасники (${people.length})</div>`+people.map(p=>{const uid=String(p.identity||"").replace(/^at_/,""),isAdmin=!!(currentMeet&&currentMeet.adminIds&&currentMeet.adminIds[uid]);return `<div class="flex flex-wrap items-center gap-2 text-xs py-1 border-b border-slate-700/60"><span class="flex-1 min-w-0 truncate">${esc(p.name)}</span>${p.local?'<span class="text-slate-400">Ви · творець/учасник</span>':`<button data-meet-profile="${esc(uid)}" class="rounded-lg border border-slate-600 px-2 py-1">Профіль</button>${currentMeet&&currentMeet.isCreator?`<button data-meet-admin-toggle="${esc(uid)}" data-enabled="${isAdmin?"false":"true"}" class="rounded-lg border border-amber-600/60 px-2 py-1">${isAdmin?"Зняти адміна":"👑 Зробити адміном"}</button>`:isAdmin?'<span class="text-amber-300">👑 Адмін Meet</span>':""}`}</div>`;}).join("");
+    host.querySelectorAll("[data-meet-profile]").forEach(b=>b.onclick=()=>{if(window.openProfile){window.openProfile(b.dataset.meetProfile);setTimeout(()=>{const modal=$("pf-modal");if(modal)modal.style.zIndex="240";},0);}});
+    host.querySelectorAll("[data-meet-admin-toggle]").forEach(b=>b.onclick=()=>toggleMeetAdmin(b.dataset.meetAdminToggle,b.dataset.enabled==="true"));
+  }
+  async function moderatorRemoveParticipant(participant, ban) {
+    if(!currentMeet||!currentMeet.isModerator||!participant)return;
+    const identity=String(participant.identity||""), name=meetParticipantName(participant);
+    if(!confirm(ban?`Викинути ${name} і заборонити повторний вхід у цю зустріч? Розбан доступний в профілі користувача.`:`Викинути ${name} із поточної зустрічі?`))return;
+    try{await api("globerMeetModerateParticipant",{meetingId:currentMeet.meetingId,identity,mode:ban?"ban":"kick",reason:ban?"Рішення модератора зустрічі":""});toast(ban?`${name}: доступ до цієї зустрічі заборонено.`:`${name} видалено із зустрічі.`);}
+    catch(e){toast(e.message);}
+  }
+
+  async function toggleMeetFullscreen() {
+    const root=$("at-meet-modal"); if(!root)return;
+    try {
+      if(document.fullscreenElement) await document.exitFullscreen();
+      else if(root.requestFullscreen) await root.requestFullscreen();
+      else toast("Повноекранний режим не підтримується цим браузером.");
+    } catch(e) { toast("Не вдалося відкрити повний екран: "+e.message); }
+  }
+  async function openScreenFullscreen(tile) {
+    if(!tile)return;
+    try {
+      if(document.fullscreenElement===tile) await document.exitFullscreen();
+      else if(tile.requestFullscreen) await tile.requestFullscreen();
+      else await toggleMeetFullscreen();
+    } catch(e) { toast("Не вдалося відкрити демонстрацію на весь екран: "+e.message); }
+  }
+  async function toggleMeetLayout() {
+    meetGridMode=!meetGridMode;
+    const grid=$("at-meet-videos"); if(!grid)return;
+    grid.className=meetGridMode ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 content-start" : "grid grid-cols-1 gap-3 content-start";
+    $("at-layout").textContent=meetGridMode?"▦ Сітка":"▣ Один стовпець";
+    meetPrefs=Object.assign({},meetPrefRead(),{grid:meetGridMode});try{localStorage.setItem("atMeetInterfacePrefs",JSON.stringify(meetPrefs));}catch(_){}
+  }
+  function updateMeetCount() {
+    if(!liveRoom)return;
+    const n=liveRoom.remoteParticipants.size+1, el=$("at-meet-count");
+    if(el)el.textContent="Учасників: "+n+(meetStartedAt?" · "+Math.floor((Date.now()-meetStartedAt)/60000)+" хв":"");
+  }
+  async function publishMeetSignal(topic, data) {
+    if(!liveRoom)return;
+    try { await liveRoom.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(data)), { reliable:true, topic }); }
+    catch(e) { toast("Не вдалося надіслати сигнал: "+e.message); }
+  }
+  async function toggleRaiseHand() {
+    if(!liveRoom)return;
+    handRaised=!handRaised;
+    $("at-hand").textContent=handRaised?"✋ Опустити руку":"✋ Підняти руку";
+    await publishMeetSignal("at-meet-hand", { raised:handRaised, name:(window.currentUser&&window.currentUser.name)||"Учасник" });
+    toast(handRaised?"Ви підняли руку.":"Ви опустили руку.");
+  }
+  async function sendMeetReaction(emoji) {
+    if(!liveRoom)return;
+    await publishMeetSignal("at-meet-reaction", { emoji:String(emoji||"👍").slice(0,8) });
+    showMeetReaction(liveRoom.localParticipant, emoji);
+  }
+  function showMeetReaction(participant, emoji) {
+    const key=String(participant&&participant.identity||"me");
+    const tile=remoteEls.get(key); if(!tile)return;
+    const bubble=document.createElement("div"); bubble.className="absolute top-10 left-1/2 -translate-x-1/2 z-30 text-4xl drop-shadow-lg pointer-events-none";
+    bubble.textContent=String(emoji||"👍").slice(0,8); tile.appendChild(bubble);
+    setTimeout(()=>bubble.remove(),2200);
+  }
+  function refreshModeratorButton(participant) {
+    if(!participant)return;
+    const tile=remoteEls.get(String(participant.identity||"")); if(!tile)return;
+    const btn=tile.querySelector("[data-moderator-mute]"); if(!btn)return;
+    const LK=window.LivekitClient, src=LK&&LK.Track&&LK.Track.Source?LK.Track.Source.Microphone:"microphone";
+    const pub=participant.getTrackPublication?participant.getTrackPublication(src):null;
+    btn.textContent=pub&&pub.isMuted?"🔇 Мікрофон вимкнено":"🔇 Вимкнути мікрофон";
+  }
+  async function muteAllParticipants() {
+    if(!liveRoom||!currentMeet||!currentMeet.isModerator)return;
+    const participants=Array.from(liveRoom.remoteParticipants.values());
+    if(!participants.length){toast("Інших учасників поки немає.");return;}
+    if(!confirm("Вимкнути мікрофони всім іншим учасникам? Вони зможуть увімкнути їх знову."))return;
+    let ok=0, skipped=0;
+    for(const participant of participants){
+      const LK=window.LivekitClient, src=LK&&LK.Track&&LK.Track.Source?LK.Track.Source.Microphone:"microphone";
+      const pub=participant.getTrackPublication?participant.getTrackPublication(src):null;
+      const sid=pub&&(pub.trackSid||pub.sid);
+      if(!sid){skipped++;continue;}
+      try{await api("globerMeetMuteParticipant",{meetingId:currentMeet.meetingId,identity:String(participant.identity||""),trackSid:String(sid),muted:true});ok++;}
+      catch(e){skipped++;}
+    }
+    toast("Вимкнено мікрофонів: "+ok+(skipped?" · пропущено: "+skipped:""));
+  }
+  async function moderatorMuteParticipant(participant) {
+    if(!currentMeet||!currentMeet.isModerator||!participant)return;
+    const LK=window.LivekitClient, src=LK&&LK.Track&&LK.Track.Source?LK.Track.Source.Microphone:"microphone";
+    const pub=participant.getTrackPublication?participant.getTrackPublication(src):null;
+    const sid=pub&&(pub.trackSid||pub.sid);
+    if(!sid){toast("У цього учасника зараз немає опублікованого мікрофона.");return;}
+    if(!confirm("Вимкнути мікрофон цього учасника? Він зможе ввімкнути його знову."))return;
+    try {
+      await api("globerMeetMuteParticipant", { meetingId:currentMeet.meetingId, identity:String(participant.identity||""), trackSid:String(sid), muted:true });
+      toast("Мікрофон учасника вимкнено.");
+      refreshModeratorButton(participant);
+    } catch(e) { toast("Не вдалося вимкнути мікрофон: "+e.message); }
+  }
+  async function cameraTrack() {
+    if(!liveRoom)return null;
+    const LK=window.LivekitClient, source=LK&&LK.Track&&LK.Track.Source?LK.Track.Source.Camera:"camera";
+    const pub=liveRoom.localParticipant.getTrackPublication(source);
+    return pub&&pub.track?pub.track:null;
+  }
+  async function ensureBackgroundProcessor() {
+    if(bgProcessor)return bgProcessor;
+    const pkg=await import("https://cdn.jsdelivr.net/npm/@livekit/track-processors@0.8.3/+esm");
+    if(!pkg.BackgroundProcessor)throw new Error("Модуль обробки фону не підтримує цей браузер.");
+    if(pkg.supportsBackgroundProcessors&&!pkg.supportsBackgroundProcessors())throw new Error("Браузер не підтримує обробку фону.");
+    bgProcessor=pkg.BackgroundProcessor({mode:"background-blur",blurRadius:12});return bgProcessor;
+  }
+  async function setBlurBackground() {
+    if(!liveRoom)return toast("Спочатку підключіться до зустрічі.");
+    try{
+      if(!liveRoom.localParticipant.isCameraEnabled)await liveRoom.localParticipant.setCameraEnabled(true, ( $("at-cam-device")&&$("at-cam-device").value )?{deviceId:$("at-cam-device").value}:{});
+      const track=await cameraTrack();if(!track||!track.setProcessor)throw new Error("Обробка фону недоступна у цьому браузері.");
+      const p=await ensureBackgroundProcessor();await track.setProcessor(p);if(p.switchTo)await p.switchTo({mode:"background-blur",blurRadius:12});window.__atBlurOn=true;toast("Розмиття фону увімкнено.");
+    }catch(e){toast("Розмиття фону недоступне: "+e.message);}
+  }
+  async function clearMeetBackground() {
+    try{const track=await cameraTrack();if(bgProcessor&&track&&track.setProcessor){if(bgProcessor.switchTo)await bgProcessor.switchTo({mode:"disabled"});}window.__atBlurOn=false;toast("Ефект фону вимкнено.");}
+    catch(e){toast("Не вдалося прибрати ефект: "+e.message);}
+  }
+  async function toggleBlur() { return setBlurBackground(); }
+  async function useVirtualBackground(ev) {
+    const file=ev.target.files&&ev.target.files[0];ev.target.value="";if(!file||!liveRoom)return;
+    if(!/^image\/(png|jpeg|webp)$/i.test(file.type)||file.size>8*1024*1024)return toast("Оберіть JPG, PNG або WebP до 8 МБ.");
+    try{
+      if(!liveRoom.localParticipant.isCameraEnabled)await liveRoom.localParticipant.setCameraEnabled(true, ($("at-cam-device")&&$("at-cam-device").value)?{deviceId:$("at-cam-device").value}:{});
+      const track=await cameraTrack();if(!track||!track.setProcessor)throw new Error("Обробка фону недоступна.");
+      const p=await ensureBackgroundProcessor();if(!bgObjectUrl)bgObjectUrl=URL.createObjectURL(file);else{URL.revokeObjectURL(bgObjectUrl);bgObjectUrl=URL.createObjectURL(file);}
+      await track.setProcessor(p);if(p.switchTo)await p.switchTo({mode:"virtual-background",imagePath:bgObjectUrl});
+      window.__atBlurOn=true;toast("Віртуальний фон застосовано.");
+    }catch(e){toast("Не вдалося встановити фон: "+e.message);}
+  }
+  async function loadMeetChat() {
+    if(!currentMeet || !liveRoom || meetChatLoading)return;
+    meetChatLoading=true;
+    try {
+      const r=await api("globerMeetChatList",{meetingId:currentMeet.meetingId});
+      window.__atMeetSeen = window.__atMeetSeen || {};
+      const meetKey=String(currentMeet.meetingId), oldMeetIds=window.__atMeetSeen[meetKey], freshMeetMessages=r.messages||[];
+      if(oldMeetIds){for(const m of freshMeetMessages){const mid=String(m.messageId||"");if(mid&&!oldMeetIds.has(mid)&&String(m.userId||m.senderId||"")!==String(currentUser&&currentUser.userId||"")){window.ATSystemNotify&&window.ATSystemNotify(m.text||"Нове вкладення",m.name||"Повідомлення зустрічі","meet:"+meetKey+":"+mid);}}}
+      window.__atMeetSeen[meetKey]=new Set(freshMeetMessages.map(m=>String(m.messageId||"")));
+      currentMeet.permissions=r.permissions||currentMeet.permissions||{};currentMeet.adminIds=r.adminIds||currentMeet.adminIds||{};currentMeet.isModerator=!!r.canModerate;currentMeet.isCreator=!!r.isCreator;
+      const sig=(r.messages||[]).map(m=>m.messageId+":"+m.pinned+":"+m.text+":"+m.edited+":"+m.readCount+":"+JSON.stringify(m.reactions||[])+":"+String(m.replyToId||"")+":"+(m.attachments||[]).map(a=>a.id).join(",")).join("|");
+      if(sig!==meetChatSignature){meetChatSignature=sig;renderMeetChat(r.messages||[]);}
+      applyMeetChatPermissions(currentMeet.permissions);
+      $("at-meet-permissions").classList.toggle("hidden",!currentMeet.isModerator);
+      $("at-meet-admins").classList.toggle("hidden",!currentMeet.isCreator);
+    } finally { meetChatLoading=false; }
+  }
+  function applyMeetChatPermissions(p) {
+    p=p||{};const textAllowed=p.allowText!==false;
+    const input=$("at-meet-chat-input"),send=$("at-meet-chat-send");
+    const uploadAllowed=[p.allowGif,p.allowPhoto,p.allowVideo,p.allowFile].some(x=>x!==false);
+    if(input){input.disabled=!textAllowed;input.placeholder=textAllowed?"Повідомлення учасникам…":"Надсилання тексту вимкнено адміністратором";input.classList.toggle("opacity-50",!textAllowed);}
+    // A participant may still send attachment-only messages when text is disabled.
+    if(send){send.disabled=!(textAllowed||uploadAllowed);send.classList.toggle("opacity-50",!(textAllowed||uploadAllowed));}
+    const files=$("at-meet-chat-files-btn");if(files){files.disabled=!uploadAllowed;files.classList.toggle("opacity-40",!uploadAllowed);}
+  }
+  function renderMeetChat(messages) {
+    const log=$("at-meet-chat");if(!log)return;
+    const pinned=(messages||[]).find(m=>m.pinned),bar=$("at-meet-chat-pinned");
+    if(bar){bar.classList.toggle("hidden",!pinned);bar.textContent=pinned?"📌 Закріплено · "+pinned.name+": "+(pinned.text||((pinned.attachments||[]).length?"Вкладення":"")):"";}
+    log.innerHTML=(messages||[]).map(m=>`<div class="rounded-lg bg-slate-800 px-2 py-2 break-words"><div class="flex items-center gap-2 text-[11px] text-slate-400"><b class="flex-1">${esc(m.name||"Учасник")}</b>${m.edited?"(ред.)":""}${m.pinned?"📌":""}${currentMeet&&currentMeet.isModerator?`<button data-meet-pin="${esc(m.messageId)}" data-pinned="${m.pinned?"true":"false"}" class="px-2 py-1 rounded border border-slate-600">${m.pinned?"Відкріпити":"📌 Закріпити"}</button>`:""}</div>${m.text?`<div class="whitespace-pre-wrap mt-1">${esc(m.text)}</div>`:""}${window.ATX&&window.ATX.renderAttachments?window.ATX.renderAttachments(m.attachments||[]):""}${window.ATMessageUI?window.ATMessageUI.render("meet",currentMeet.meetingId,m):""}</div>`).join("")||"<div class='text-xs text-slate-500'>Повідомлень ще немає.</div>";
+    log.scrollTop=log.scrollHeight;
+    if(window.ATX&&window.ATX.hydrateInline)window.ATX.hydrateInline(log);
+  }
+  async function sendMeetChat() {
+    if(!currentMeet||!liveRoom)return;
+    const input=$("at-meet-chat-input"),typed=String(input.value||"").trim(),text=currentMeet.permissions&&currentMeet.permissions.allowText===false?"":typed,files=Array.from(( $("at-meet-chat-files")&&$("at-meet-chat-files").files )||[]).slice(0,5);
+    if(typed&&!text&&currentMeet.permissions&&currentMeet.permissions.allowText===false){toast("Адміністратор вимкнув надсилання тексту. Файли можна надіслати окремо.");input.value="";}
+    if(!text&&!files.length)return;
+    const send=$("at-meet-chat-send"),progress=$("at-meet-chat-progress");send.disabled=true;
+    try{
+      const ids=[];
+      for(const f of files){if(!window.ATX||!window.ATX.upload)throw new Error("Модуль завантаження файлів не готовий.");const up=await window.ATX.upload(f,"meet",currentMeet.meetingId,p=>{if(progress)progress.textContent=f.name+": "+Math.round(p*100)+"%";});ids.push(up.id);}
+      await api("globerMeetChatSend",{meetingId:currentMeet.meetingId,text,attach:ids});
+      input.value="";$("at-meet-chat-files").value="";$("at-meet-chat-files-label").textContent="";if(progress)progress.textContent="";
+      await loadMeetChat();try{await publishMeetSignal("at-meet-chat-refresh",{updated:true});}catch(_){}
+    }catch(e){toast("Не вдалося надіслати: "+e.message);}
+    finally{send.disabled=false;applyMeetChatPermissions(currentMeet&&currentMeet.permissions);}
+  }
+  async function openMeetPermissions() {
+    if(!currentMeet||!currentMeet.isModerator)return;
+    try {
+      const r=await api("globerMeetSettings",{meetingId:currentMeet.meetingId}),p=r.permissions||{};
+      const old=$("at-meet-permissions-modal");if(old)old.remove();
+      const wrap=document.createElement("div");wrap.id="at-meet-permissions-modal";wrap.className="fixed inset-0 z-[230] bg-black/70 flex items-center justify-center p-4";
+      wrap.innerHTML=`<div class="w-full max-w-md rounded-2xl border border-slate-600 bg-slate-900 text-slate-100 p-4 space-y-3"><div class="font-black text-lg">🛡 Права учасників у Meet</div><p class="text-xs text-slate-400">Ці дозволи діють для всіх учасників зустрічі. Зміни перевіряються сервером.</p><div class="space-y-2 text-sm">${[["allowGif","Завантажувати GIF"],["allowPhoto","Завантажувати фото"],["allowVideo","Завантажувати відео"],["allowFile","Завантажувати файли"],["allowText","Надсилання тексту"]].map(([k,label])=>`<label class="flex items-center gap-3 rounded-lg bg-slate-800 p-3"><input type="checkbox" data-meet-perm="${k}" ${p[k]!==false?"checked":""}><span>${label}</span></label>`).join("")}</div><div class="flex justify-end gap-2"><button data-meet-perm-close class="px-3 py-2 rounded-lg border border-slate-600 text-xs">Скасувати</button><button data-meet-perm-save class="px-3 py-2 rounded-lg bg-sky-700 text-xs font-bold">Зберегти</button></div></div>`;
+      document.body.appendChild(wrap);
+      wrap.onclick=async e=>{if(e.target===wrap||e.target.closest("[data-meet-perm-close]")){wrap.remove();return;}if(e.target.closest("[data-meet-perm-save]")){const b=e.target.closest("[data-meet-perm-save]"),permissions={};wrap.querySelectorAll("[data-meet-perm]").forEach(x=>permissions[x.dataset.meetPerm]=x.checked);b.disabled=true;try{const saved=await api("globerMeetSettingsUpdate",{meetingId:currentMeet.meetingId,permissions});currentMeet.permissions=saved.permissions;applyMeetChatPermissions(saved.permissions);toast("Права зустрічі збережено.");wrap.remove();}catch(er){toast(er.message);b.disabled=false;}}};
+    }catch(e){toast(e.message);}
+  }
+  async function toggleMeetAdmin(userId, enabled) {
+    if(!currentMeet||!currentMeet.isCreator)return;
+    try{const r=await api("globerMeetSetAdmin",{meetingId:currentMeet.meetingId,userId,enabled});currentMeet.adminIds=r.adminIds||{};renderMeetPeople();toast(enabled?"Призначено адміністратором Meet.":"Роль адміністратора знято.");}
+    catch(e){toast(e.message);}
+  }
+  async function shareMeetIframe() {
+    if(!liveRoom)return;
+    const raw=prompt("Вставте HTTPS-посилання на сторінку або форму, яку потрібно показати всім учасникам:");if(!raw)return;
+    let url;try{url=new URL(raw.trim());}catch(_){return toast("Некоректне посилання.");}
+    if(url.protocol!=="https:")return toast("Для демонстрації iframe дозволені лише HTTPS-посилання.");
+    const title=(prompt("Назва демонстрації:","Форма для проходження")||"Демонстрація iframe").slice(0,80);
+    const data={url:url.href,title};showMeetIframe("Ви",data.url,data.title);await publishMeetSignal("at-meet-iframe",data);
+  }
+  function showMeetIframe(name, rawUrl, title) {
+    let url;try{url=new URL(String(rawUrl||""));}catch(_){return;}if(url.protocol!=="https:")return;
+    const stage=$("at-meet-stage");if(!stage)return;
+    stage.classList.remove("hidden");stage.replaceChildren();
+    const top=document.createElement("div");top.className="flex items-center gap-2 text-xs text-white";
+    const head=document.createElement("div");head.className="font-bold flex-1";head.textContent="🧩 "+String(name||"Учасник")+" демонструє: "+String(title||"Iframe");
+    const full=document.createElement("button");full.className="px-3 py-2 rounded-lg bg-slate-700";full.textContent="⛶ На весь екран";
+    const close=document.createElement("button");close.className="px-3 py-2 rounded-lg bg-slate-700";close.textContent="✕ Закрити";
+    const frame=document.createElement("iframe");frame.src=url.href;frame.title=String(title||"Демонстрація");frame.loading="eager";frame.referrerPolicy="no-referrer";frame.sandbox="allow-forms allow-scripts allow-same-origin allow-popups";frame.allow="fullscreen; autoplay; encrypted-media";frame.className="w-full rounded-lg bg-white";
+    const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.className="text-xs text-sky-300 underline";link.textContent="Якщо сайт забороняє iframe — відкрити окремо";
+    full.onclick=async()=>{try{if(document.fullscreenElement===stage)await document.exitFullscreen();else await stage.requestFullscreen();}catch(e){toast("Не вдалося розгорнути демонстрацію: "+e.message);}};
+    close.onclick=()=>{frame.src="about:blank";stage.classList.add("hidden");stage.replaceChildren();};
+    top.append(head,full,close);stage.append(top,frame,link);stage.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  function receiveMeetChat(payload, participant, topic) {
+    let raw="";try{raw=new TextDecoder().decode(payload);}catch(_){return;}
+    const who=meetParticipantName(participant);
+    if(topic==="at-meet-reaction") { try { const d=JSON.parse(raw); showMeetReaction(participant,d.emoji); } catch(_){} return; }
+    if(topic==="at-meet-hand") { try { const d=JSON.parse(raw); addMeetChat(who,d.raised?"✋ Підняв руку":"Опустив руку"); } catch(_){} return; }
+    if(topic === "at-meet-iframe") { try { const d=JSON.parse(raw); showMeetIframe(who,d.url,d.title); } catch(_){} return; }
+    if(topic === "at-meet-chat-refresh" || topic === "at-meet-chat") { loadMeetChat().catch(()=>{}); return; }
+    return;
+  }
+  function addMeetChat(name,text) {
+    const log=$("at-meet-chat");if(!log)return;const row=document.createElement("div");row.className="rounded-lg bg-slate-800 px-2 py-1 break-words";
+    const b=document.createElement("b");b.textContent=name+": ";const span=document.createElement("span");span.textContent=text;row.append(b,span);log.appendChild(row);log.scrollTop=log.scrollHeight;
+  }
+  async function leaveMeeting() {
+    if(meetStateTimer)clearInterval(meetStateTimer);meetStateTimer=null;
+    if(meetChatTimer)clearInterval(meetChatTimer);meetChatTimer=null;meetChatLoading=false;meetChatSignature="";
+    const room=liveRoom;liveRoom=null;currentMeet=null;
+    if(room){try{await room.disconnect();}catch(_){}}
+    document.querySelectorAll("audio[data-lk-audio]").forEach(x=>x.remove());
+    if($("at-audio-unlock"))$("at-audio-unlock").classList.add("hidden");
+    if(bgObjectUrl){URL.revokeObjectURL(bgObjectUrl);bgObjectUrl=null;}bgProcessor=null;window.__atBlurOn=false;
+    handRaised=false;meetStartedAt=0;meetNameMap={};if($("at-hand"))$("at-hand").textContent="✋ Підняти руку";
+    if($("at-mute-all"))$("at-mute-all").classList.add("hidden");
+    if($("at-screen"))$("at-screen").textContent="🖥 Екран + звук";
+    remoteEls.forEach(el=>{if(el&&el.remove)el.remove();});remoteEls.clear();
+    ["at-meet-settings-modal","at-meet-bg-picker"].forEach(id=>{const x=$(id);if(x)x.remove();});
+    const root=$("at-meet-modal");if(root)root.classList.add("hidden");
+  }
+
+  // User-vs-user chess: chess.js is the rules authority in the browser; backend stores FEN, turn and clocks.
+  function formatClock(ms){ms=Math.max(0,Math.floor(Number(ms)||0));const sec=Math.ceil(ms/1000);return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");}
+  function chessResultText(g){if(g.status==="pending")return g.isIncoming?"Очікуєте прийняття виклику":"Очікується відповідь суперника";if(g.status==="active")return "Партія триває";if(g.result==="timeout")return "Час вичерпано";if(g.result==="resign")return "Здача";if(g.result==="checkmate")return "Мат";if(g.result==="stalemate")return "Пат";if(g.result==="draw")return "Нічия";return g.status;}
+  async function openChessGame(id) {
+    const root=$("hb-body");if(!root)return;
+    const data=await api("globerChessState",{gameId:id});currentGame=data.game;chosenSquare=null;
+    await loadChessLib();
+    root.innerHTML=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><button id="at-ch-back" class="px-3 py-2 rounded-xl border theme-border text-xs font-bold">← До шахів</button><div id="at-ch-status" class="font-bold flex-1">${esc(chessResultText(currentGame))}</div><button id="at-ch-resign" class="px-3 py-2 rounded-xl border border-red-400 text-red-500 text-xs font-bold">Здатися</button></div>
+      <div class="grid md:grid-cols-[minmax(0,500px)_minmax(0,1fr)] gap-3"><section class="space-y-2"><div class="flex justify-between text-sm"><b id="at-ch-black">♚ Чорні</b><span id="at-ch-black-clock" class="font-mono font-black">15:00</span></div><div id="at-ch-board" class="grid grid-cols-8 w-full max-w-[500px] aspect-square border theme-border rounded-lg overflow-hidden"></div><div class="flex justify-between text-sm"><b id="at-ch-white">♔ Білі</b><span id="at-ch-white-clock" class="font-mono font-black">15:00</span></div></section>
+      <section class="rounded-xl border theme-border p-3 space-y-2"><div class="font-bold">Історія ходів</div><div id="at-ch-history" class="text-sm max-h-64 overflow-y-auto break-words"></div><div class="text-xs theme-text-secondary">Ваш колір: ${currentGame.myColor==="w"?"білі":"чорні"}. Оберіть свою фігуру, потім клітинку призначення. Перетворення пішака виконується на ферзя за замовчуванням.</div></section></div></div>`;
+    $("at-ch-back").onclick=()=>{stopChessGameView();if(window.ATHubShow)window.ATHubShow("chess");};
+    $("at-ch-resign").onclick=async()=>{if(!confirm("Здати партію?"))return;try{await api("globerChessResign",{gameId:id});const r=await api("globerChessState",{gameId:id});currentGame=r.game;renderUserChess();}catch(e){toast(e.message);}};
+    $("at-ch-board").onclick=onChessBoardClick;
+    renderUserChess();
+    stopChessGameView();
+    gamePoll=setInterval(async()=>{if(!currentGame||currentGame.gameId!==id)return;try{const r=await api("globerChessState",{gameId:id});if(r.game.updatedAt!==currentGame.updatedAt||r.game.fen!==currentGame.fen||r.game.status!==currentGame.status){currentGame=r.game;chosenSquare=null;renderUserChess();}}catch(e){/* transient poll errors are retried */}},2200);
+    gameClockTimer=setInterval(updateChessClocks,250);
+  }
+  function stopChessGameView(){if(gamePoll)clearInterval(gamePoll);if(gameClockTimer)clearInterval(gameClockTimer);gamePoll=null;gameClockTimer=null;}
+  async function onChessBoardClick(e){
+    if(!currentGame||currentGame.status!=="active")return;
+    const sq=e.target.closest("[data-sq]");if(!sq)return;
+    const {Chess}=await loadChessLib(),game=new Chess(currentGame.fen),turn=game.turn();if(currentGame.myColor!==turn)return;
+    const square=sq.dataset.sq, piece=game.get(square);
+    if(chosenSquare){
+      const opts=game.moves({square:chosenSquare,verbose:true}).filter(m=>m.to===square);
+      if(opts.length){let promo="q";if(opts.some(m=>m.promotion)){const picked=prompt("Перетворити пішака на ферзя (q), туру (r), слона (b) або коня (n)?","q");promo=["q","r","b","n"].includes(String(picked||"q").toLowerCase())?String(picked||"q").toLowerCase():"q";}
+        const move=game.move({from:chosenSquare,to:square,promotion:promo});if(!move){chosenSquare=null;renderUserChess();return;}
+        const result=game.isCheckmate()?"checkmate":game.isStalemate()?"stalemate":game.isDraw()?"draw":"";
+        const uci=move.from+move.to+(move.promotion||"");
+        try{const r=await api("globerChessMove",{gameId:currentGame.gameId,ply:currentGame.moves.length,fen:game.fen(),san:move.san,uci,result});currentGame=r.game;chosenSquare=null;renderUserChess();}
+        catch(err){toast(err.message);const fresh=await api("globerChessState",{gameId:currentGame.gameId}).catch(()=>null);if(fresh)currentGame=fresh.game;chosenSquare=null;renderUserChess();}
+        return;
+      }
+    }
+    if(piece&&piece.color===turn)chosenSquare=square;else chosenSquare=null;
+    renderUserChess();
+  }
+  function renderUserChess(){
+    if(!currentGame)return;const gameData=currentGame;
+    const stat=$("at-ch-status");if(stat)stat.textContent=chessResultText(gameData)+(gameData.status==="active"?(gameData.turn===gameData.myColor?" · ваш хід":" · хід суперника"):"");
+    const w=$("at-ch-white"),b=$("at-ch-black");if(w)w.textContent="♔ Білі · "+(gameData.whiteName||"");if(b)b.textContent="♚ Чорні · "+(gameData.blackName||"");
+    const h=$("at-ch-history");if(h)h.textContent=(gameData.moves||[]).map((m,i)=>(i%2===0?Math.floor(i/2)+1+". ":"")+m.san).join(" ")||"Партія ще не має ходів.";
+    const boardEl=$("at-ch-board");if(!boardEl||!gameData.fen)return;
+    loadChessLib().then(({Chess})=>{
+      const g=new Chess(gameData.fen),board=g.board(),ranks=gameData.myColor==="b"?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],files=gameData.myColor==="b"?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],html=[];
+      for(const r of ranks)for(const c of files){const p=board[r][c],file="abcdefgh"[c],rank=8-r,square=file+rank,light=(r+c)%2===0,selected=chosenSquare===square;let hint=false;
+        if(chosenSquare){try{hint=g.moves({square:chosenSquare,verbose:true}).some(m=>m.to===square);}catch(_){}}
+        const glyph=p?glyphs[p.color+p.type]:"";
+        html.push(`<button data-sq="${square}" aria-label="${square}" class="relative flex items-center justify-center aspect-square ${light?"bg-amber-100":"bg-amber-800"}" style="font-size:clamp(22px,5vw,44px);color:${p&&p.color==="w"?"#fff":"#111"};text-shadow:${p&&p.color==="w"?"0 1px 2px #111":"0 1px 2px #fff"};${selected?"outline:4px solid #22c55e;outline-offset:-4px;":""}">${glyph}${hint?`<span class="absolute w-3 h-3 rounded-full bg-emerald-600/70"></span>`:""}<span class="absolute left-1 top-0 text-[9px] font-bold text-black/50">${c===files[0]?rank:""}</span><span class="absolute right-1 bottom-0 text-[9px] font-bold text-black/50">${r===ranks[ranks.length-1]?file:""}</span></button>`);
+      }
+      boardEl.innerHTML=html.join("");
+    });
+    updateChessClocks();
+  }
+  function updateChessClocks(){
+    if(!currentGame)return;
+    let w=currentGame.whiteMs,b=currentGame.blackMs;
+    if(currentGame.status==="active"){const start=Date.parse(currentGame.turnStartedAt||currentGame.updatedAt||Date.now());const elapsed=Math.max(0,Date.now()-start);if(currentGame.turn==="w")w=Math.max(0,w-elapsed);else b=Math.max(0,b-elapsed);}
+    if($("at-ch-white-clock"))$("at-ch-white-clock").textContent=formatClock(w);
+    if($("at-ch-black-clock"))$("at-ch-black-clock").textContent=formatClock(b);
+  }
+
+  window.ATMeet = { start, join, leave:leaveMeeting };
+  window.ATChess = {
+    open:openChessGame,
+    challenge:async (userId,name)=>{try{const r=await api("globerChessCreate",{userId});toast("Шаховий виклик надіслано "+(r.opponentName||name||"супернику")+". Відкрийте вкладку «Шахи» для статусу.");if(window.ATHubShow)window.ATHubShow("chess");}catch(e){toast(e.message);}}
+  };
+
+  // Deep-link support: https://your-site/?meet=meeting_id
+  let pendingMeetLink = new URLSearchParams(window.location.search).get("meet"), deepLinkStarted=false;
+  const deepLinkTimer=pendingMeetLink?setInterval(()=>{
+    if(deepLinkStarted||!pendingMeetLink)return;
+    if(typeof authToken!=="undefined"&&authToken){deepLinkStarted=true;clearInterval(deepLinkTimer);join(pendingMeetLink,false).catch(e=>toast(e.message));}
+  },1000):null;
+  if(pendingMeetLink&&!((typeof authToken!=="undefined")&&authToken)){
+    const ask=()=>{if(typeof showAuthModal==="function")showAuthModal();};window.addEventListener("load",()=>setTimeout(ask,900),{once:true});
+  }
+  window.addEventListener("beforeunload",()=>{stopChessGameView();if(liveRoom){try{liveRoom.disconnect();}catch(_){}}});
+
+  let atMediaBusy=false;
+  const atMediaWait=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+': перевищено час очікування')),ms))]);
+  setBlurBackground=async function(){if(!liveRoom)return toast('Спочатку підключіться до зустрічі.');if(atMediaBusy)return toast('Зачекайте: попередня зміна фону ще виконується.');atMediaBusy=true;try{const p=liveRoom.localParticipant;if(!p.isCameraEnabled)await atMediaWait(p.setCameraEnabled(true,{}),15000,'Увімкнення камери');const track=await cameraTrack();if(!track||!track.setProcessor)throw new Error('Обробка фону недоступна у цьому браузері.');const proc=await atMediaWait(ensureBackgroundProcessor(),20000,'Завантаження обробки фону');await atMediaWait(track.setProcessor(proc),20000,'Підключення обробки фону');if(proc.switchTo)await atMediaWait(proc.switchTo({mode:'background-blur',blurRadius:8}),15000,'Застосування розмиття');window.__atBlurOn=true;toast('Розмиття фону увімкнено.');}catch(e){toast('Не вдалося застосувати розмиття: '+(e&&e.message||e));}finally{atMediaBusy=false;}};
+  clearMeetBackground=async function(){if(atMediaBusy)return toast('Зачекайте: попередня зміна фону ще виконується.');atMediaBusy=true;try{const track=liveRoom&&await cameraTrack();if(bgProcessor&&track&&track.setProcessor&&bgProcessor.switchTo)await atMediaWait(bgProcessor.switchTo({mode:'disabled'}),12000,'Вимкнення ефекту');window.__atBlurOn=false;toast('Ефект фону вимкнено.');}catch(e){toast('Не вдалося прибрати ефект: '+(e&&e.message||e));}finally{atMediaBusy=false;}};
+  useVirtualBackground=async function(ev){const file=ev&&ev.target&&ev.target.files&&ev.target.files[0];if(ev&&ev.target)ev.target.value='';if(!file||!liveRoom)return;if(!/^image\/(png|jpeg|webp)$/i.test(file.type)||file.size>8*1024*1024)return toast('Оберіть JPG, PNG або WebP до 8 МБ.');if(atMediaBusy)return toast('Зачекайте: попередня зміна фону ще виконується.');atMediaBusy=true;try{let optimized=file;if(window.createImageBitmap){const bmp=await createImageBitmap(file);const scale=Math.min(1,1280/Math.max(bmp.width,bmp.height));if(scale<1){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bmp.width*scale));c.height=Math.max(1,Math.round(bmp.height*scale));c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);optimized=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('Не вдалося підготувати зображення')),'image/jpeg',.86));}if(bmp.close)bmp.close();}const p=liveRoom.localParticipant;if(!p.isCameraEnabled)await atMediaWait(p.setCameraEnabled(true,{}),15000,'Увімкнення камери');const track=await cameraTrack();if(!track||!track.setProcessor)throw new Error('Обробка фону недоступна.');const proc=await atMediaWait(ensureBackgroundProcessor(),20000,'Завантаження обробки фону');const url=URL.createObjectURL(optimized);await atMediaWait(track.setProcessor(proc),20000,'Підключення обробки фону');if(proc.switchTo)await atMediaWait(proc.switchTo({mode:'virtual-background',imagePath:url}),15000,'Застосування зображення');if(bgObjectUrl)URL.revokeObjectURL(bgObjectUrl);bgObjectUrl=url;window.__atBlurOn=true;toast('Віртуальний фон застосовано.');}catch(e){toast('Не вдалося встановити фон: '+(e&&e.message||e));}finally{atMediaBusy=false;}};
+  toggleScreen=async function(){if(!liveRoom)return;const p=liveRoom.localParticipant,next=!p.isScreenShareEnabled;try{if(next){if(!window.isSecureContext)throw new Error('Демонстрація екрана потребує HTTPS.');if(!navigator.mediaDevices||typeof navigator.mediaDevices.getDisplayMedia!=='function')throw new Error('Цей браузер або Android-пристрій не підтримує захоплення екрана через браузер. Спробуйте оновлений Chrome.');const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);await p.setScreenShareEnabled(true,mobile?{audio:false}:{audio:{restrictOwnAudio:true},systemAudio:'include',suppressLocalAudioPlayback:true});$('at-screen').textContent='⏹ Зупинити демонстрацію';toast(mobile?'Демонстрацію запущено. Підтвердьте системний запит Android, якщо він з’явиться.':'Демонстрацію запущено. Для звуку вкладки увімкніть «Поділитися звуком вкладки».');}else{await p.setScreenShareEnabled(false);$('at-screen').textContent='🖥 Екран + звук';}}catch(e){toast('Демонстрація екрана: '+(e&&e.message||e));}};
+})();
+
+</script>
+<script>
+document.getElementById("scope-user").classList.add("ring-2");
+const params=new URLSearchParams(location.search);if(params.has("meet")){document.getElementById("meeting-code").value=params.get("meet");}
+</script>
+</body></html>
