@@ -39,6 +39,17 @@ button,input,select{font:inherit}button{touch-action:manipulation;cursor:pointer
 #at-meet-modal.at-icon-only #at-mic[aria-pressed="true"]:before{content:"🔇"}
 #at-meet-modal.at-icon-only #at-cam[aria-pressed="true"]:before{content:"🚫"}
 @media(max-width:640px){main{padding:14px!important}.panel{border-radius:16px}#home-grid{grid-template-columns:1fr!important}}
+
+/* ArTesolymp theme personalization */
+:root{--at-page:#080f20;--at-panel:#111c31;--at-line:#263650;--at-accent:#1688df;--at-accent2:#2563eb;--at-text:#e8f0fc;--at-muted:#91a4c0;--at-field:#0a1426}
+body[data-theme="light-blue"]{--at-page:#f0f7ff;--at-panel:#fff;--at-line:#bae6fd;--at-accent:#0ea5e9;--at-accent2:#0284c7;--at-text:#0f172a;--at-muted:#475569;--at-field:#f8fcff;color-scheme:light}
+body[data-theme="dark-blue"]{--at-page:#0b1329;--at-panel:#111c3a;--at-line:#1e3a8a;--at-accent:#38bdf8;--at-accent2:#0284c7;--at-text:#f1f5f9;--at-muted:#94a3b8;--at-field:#0a1426;color-scheme:dark}
+body[data-theme="dark-red"]{--at-page:#18080a;--at-panel:#280f12;--at-line:#7f1d1d;--at-accent:#ef4444;--at-accent2:#dc2626;--at-text:#fef2f2;--at-muted:#fca5a5;--at-field:#210b0e;color-scheme:dark}
+body{background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--at-accent) 24%,transparent),transparent 42%),var(--at-page)!important;color:var(--at-text)!important}
+.panel,.cardrow{background:var(--at-panel)!important;border-color:var(--at-line)!important;color:var(--at-text)!important}.muted{color:var(--at-muted)!important}.field{background:var(--at-field)!important;border-color:var(--at-line)!important;color:var(--at-text)!important}.primary{background:linear-gradient(135deg,var(--at-accent),var(--at-accent2))!important;color:white!important}.secondary{background:color-mix(in srgb,var(--at-panel) 82%,var(--at-accent) 18%)!important;border-color:var(--at-line)!important;color:var(--at-text)!important}
+#theme-menu-btn{border:1px solid var(--at-line);background:var(--at-panel);color:var(--at-text);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700}#theme-dropdown-menu{position:absolute;right:0;top:calc(100% + 8px);width:205px;padding:8px;border:1px solid var(--at-line);border-radius:15px;background:var(--at-panel);box-shadow:0 16px 40px #0005;z-index:150}#theme-dropdown-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;color:var(--at-text);font-size:12px;text-align:left}#theme-dropdown-menu button:hover{background:color-mix(in srgb,var(--at-accent) 15%,transparent)}
+#api-request-status{position:fixed;right:14px;top:12px;z-index:9999;display:none;align-items:center;gap:9px;padding:9px 13px;border-radius:999px;background:#0f172a;color:#fff;font:600 12px Inter,system-ui,sans-serif;box-shadow:0 6px 22px #0005;pointer-events:none}#api-request-status .api-spin{width:13px;height:13px;border:2px solid #64748b;border-top-color:#fff;border-radius:50%;animation:api-spin .7s linear infinite}@keyframes api-spin{to{transform:rotate(360deg)}}
+#at-meet-toolbar button{transition:background .16s,border-color .16s,box-shadow .16s,transform .16s}#at-meet-toolbar button.at-state-on{background:#15803d!important;border:1px solid #4ade80!important;color:#fff!important;box-shadow:0 0 0 2px #22c55e24}#at-meet-toolbar button.at-state-off{background:#334155!important;border:1px solid #64748b!important;color:#e2e8f0!important}#at-meet-toolbar button.at-state-active{background:#b45309!important;border:1px solid #fbbf24!important;color:#fff!important;box-shadow:0 0 0 2px #f59e0b24}
 </style>
 </head>
 <body>
@@ -47,7 +58,7 @@ button,input,select{font:inherit}button{touch-action:manipulation;cursor:pointer
     <span class="w-11 h-11 rounded-2xl bg-blue-600 flex items-center justify-center font-black text-lg shadow-lg">AT</span>
     <span><b class="text-xl tracking-tight">ArTes<span class="text-sky-400">olymp</span> Meet</b><small class="block text-[10px] tracking-[.18em] muted uppercase">Video meetings</small></span>
   </a>
-  <div id="user-area" class="hidden text-right"><div id="user-name" class="font-semibold text-sm"></div><button class="text-xs muted underline" onclick="logout()">Вийти</button></div>
+  <div class="flex items-center gap-3"><div class="relative"><button id="theme-menu-btn" type="button" onclick="toggleThemeDropdown(event)">🎨 <span id="current-theme-label">Світлий синій</span> ▾</button><div id="theme-dropdown-menu" class="hidden"><button type="button" onclick="setTheme('light-blue')"><span>🔵 Світлий синій</span><b id="check-light-blue">✓</b></button><button type="button" onclick="setTheme('dark-blue')"><span>🌌 Темний синій</span><b id="check-dark-blue" class="hidden">✓</b></button><button type="button" onclick="setTheme('dark-red')"><span>🔴 Темний червоний</span><b id="check-dark-red" class="hidden">✓</b></button></div></div><div id="user-area" class="hidden text-right"><div id="user-name" class="font-semibold text-sm"></div><button class="text-xs muted underline" onclick="logout()">Вийти</button></div></div>
 </header>
 <main class="max-w-6xl mx-auto px-5 pb-12">
   <section id="auth-view" class="max-w-xl mx-auto mt-10 panel p-6 sm:p-9">
@@ -67,7 +78,7 @@ button,input,select{font:inherit}button{touch-action:manipulation;cursor:pointer
     <div class="panel p-5 sm:p-7">
       <div class="flex flex-wrap items-center justify-between gap-3"><div><div class="text-xs uppercase tracking-widest text-sky-300 font-bold">ArTesolymp Meet</div><h1 class="text-2xl sm:text-3xl font-extrabold mt-1">Що плануємо?</h1><p class="muted text-sm mt-1">Створіть власну зустріч або приєднайтеся до наявної.</p></div><span class="rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-3 py-1 text-xs">● Акаунт підключено</span></div>
       <div id="home-grid" class="grid grid-cols-2 gap-3 mt-6">
-        <button class="secondary text-left p-4" onclick="showCreate()"><div class="text-2xl mb-2">＋</div><b>Створити зустріч</b><p class="muted text-xs mt-1">Для користувача або класу</p></button>
+        <button class="secondary text-left p-4" onclick="showCreate()"><div class="flex items-center gap-2 mb-2"><svg aria-hidden="true" viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><b>Створити зустріч</b></div><p class="muted text-xs mt-1">Для користувача або класу</p></button>
         <button class="secondary text-left p-4" onclick="showCode()"><div class="text-2xl mb-2">⌁</div><b>Увійти за кодом</b><p class="muted text-xs mt-1">Введіть код зустрічі</p></button>
       </div>
     </div>
@@ -101,13 +112,17 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyWKN8Vc8bJlv2BP6ls_oME
 let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
 let currentUser = null, currentScope = "dm", contacts = [], classes = [], toastTimer = null;
 function showNotification(message){const t=document.getElementById("toast");t.textContent=String(message||"");t.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),3600);}
+let _apiBusyCount=0;
+function _apiBusyUI(start,action){let root=document.getElementById("api-request-status");if(!root){root=document.createElement("div");root.id="api-request-status";root.setAttribute("role","status");root.setAttribute("aria-live","polite");root.innerHTML='<span class="api-spin"></span><span id="api-request-label">Завантаження...</span>';document.body.appendChild(root);}_apiBusyCount=Math.max(0,_apiBusyCount+(start?1:-1));if(_apiBusyCount){root.style.display="flex";const label=document.getElementById("api-request-label");if(label)label.textContent=/submit|send|create|save|update|mute|moderate|end/i.test(action||"")?"Надсилання / збереження…":"Завантаження…";}else root.style.display="none";}
 async function apiRequest(action,payload={}) {
-  if(!API_URL) throw new Error("Не налаштовано адресу ArTesolymp API.");
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...payload,action,token:authToken})});
-  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){throw new Error("API повернув не JSON. Перевірте доступність Apps Script Web App.");}
-  if(!response.ok||data.ok===false)throw new Error(data.error||"Помилка API.");
-  return data;
+  if(!API_URL) throw new Error("Не налаштовано адресу ArTesolymp API.");_apiBusyUI(true,action);
+  try{const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...payload,action,token:authToken})});const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){throw new Error("API повернув не JSON. Перевірте доступність Apps Script Web App.");}if(!response.ok||data.ok===false)throw new Error(data.error||"Помилка API.");return data;}finally{_apiBusyUI(false,action);}
 }
+let currentTheme="light-blue";
+function toggleThemeDropdown(e){if(e)e.stopPropagation();const m=document.getElementById("theme-dropdown-menu");if(m)m.classList.toggle("hidden");}
+function hideThemeDropdown(){const m=document.getElementById("theme-dropdown-menu");if(m)m.classList.add("hidden");}
+function setTheme(theme){const allowed=["light-blue","dark-blue","dark-red"];if(!allowed.includes(theme))theme="light-blue";currentTheme=theme;document.body.setAttribute("data-theme",theme);const labels={"light-blue":"Світлий синій","dark-blue":"Темний синій","dark-red":"Темний червоний"};const label=document.getElementById("current-theme-label");if(label)label.textContent=labels[theme];allowed.forEach(t=>{const el=document.getElementById("check-"+t);if(el)el.classList.toggle("hidden",t!==theme);});try{localStorage.setItem("artesolymp_theme",theme);}catch(_){}hideThemeDropdown();}
+document.addEventListener("click",e=>{if(!e.target.closest("#theme-menu-btn")&&!e.target.closest("#theme-dropdown-menu"))hideThemeDropdown();});
 function showLoginForm(){document.getElementById("provider-choice").classList.add("hidden");document.getElementById("login-form").classList.remove("hidden");document.getElementById("email").focus();}
 function hideLoginForm(){document.getElementById("login-form").classList.add("hidden");document.getElementById("provider-choice").classList.remove("hidden");}
 async function login(e){
@@ -403,7 +418,7 @@ document.addEventListener("DOMContentLoaded",async()=>{if(authToken){try{await e
       room.on(LK.RoomEvent.LocalTrackUnpublished, (publication, participant) => {
         if (publication.track) removeParticipantTrack(publication.track, participant);
         if (String(publication.source || "").toLowerCase().includes("screen")) {
-          const screenBtn = $("at-screen"); if (screenBtn) screenBtn.textContent = "🖥 Екран + звук";
+          const screenBtn = $("at-screen"); if (screenBtn) { screenBtn.textContent = "🖥 Екран + звук"; setMediaButtonState("at-screen",false); }
         }
       });
       room.on(LK.RoomEvent.DataReceived, (payload, participant, kind, topic) => receiveMeetChat(payload, participant, topic));
@@ -417,7 +432,7 @@ document.addEventListener("DOMContentLoaded",async()=>{if(authToken){try{await e
       room.remoteParticipants.forEach(p => { addParticipantTile(p, false); p.trackPublications.forEach(pub => { if (pub.track) addParticipantTrack(pub.track, p, false); }); });
       updateMeetCount();
       await refreshMeetDevices();
-      applyMeetPrefs();
+      applyMeetPrefs();syncMediaButtonStates();
       // Keep permissions explicit: joining a meeting never silently turns on the camera or microphone.
       await room.localParticipant.setMicrophoneEnabled(false);
       await room.localParticipant.setCameraEnabled(false);
@@ -512,12 +527,14 @@ document.addEventListener("DOMContentLoaded",async()=>{if(authToken){try{await e
   function removeParticipantTile(participant) {
     const id=String(participant.identity||"");[id,id+":screen"].forEach(key=>{const el=remoteEls.get(key);if(el)el.remove();remoteEls.delete(key);});
   }
+  function setMediaButtonState(id,state){const b=$(id);if(!b)return;b.classList.remove("at-state-on","at-state-off","at-state-active");b.classList.add(state?"at-state-on":"at-state-off");b.setAttribute("aria-pressed",state?"true":"false");}
+  function syncMediaButtonStates(){if(!liveRoom)return;const p=liveRoom.localParticipant;setMediaButtonState("at-mic",!!p.isMicrophoneEnabled);setMediaButtonState("at-cam",!!p.isCameraEnabled);setMediaButtonState("at-screen",!!p.isScreenShareEnabled);}
   async function toggleMic() {
     if(!liveRoom)return;const next=!(liveRoom.localParticipant.isMicrophoneEnabled);
     try{
       const deviceId=$("at-mic-device")&&$("at-mic-device").value || "";
       await liveRoom.localParticipant.setMicrophoneEnabled(next, { echoCancellation:true, noiseSuppression:true, autoGainControl:true, ...(deviceId?{deviceId}: {}) });
-      $("at-mic").textContent=next?"🔇 Вимкнути мікрофон":"🎤 Увімкнути мікрофон"; await refreshMeetDevices();
+      $("at-mic").textContent=next?"🔇 Вимкнути мікрофон":"🎤 Увімкнути мікрофон"; setMediaButtonState("at-mic",next); await refreshMeetDevices();
     }catch(e){toast("Мікрофон: "+e.message);}
   }
   async function toggleCam() {
@@ -525,7 +542,7 @@ document.addEventListener("DOMContentLoaded",async()=>{if(authToken){try{await e
     try{
       const deviceId=$("at-cam-device")&&$("at-cam-device").value || "";
       await liveRoom.localParticipant.setCameraEnabled(next, deviceId?{deviceId}:{});
-      $("at-cam").textContent=next?"📷 Вимкнути камеру":"📷 Увімкнути камеру"; await refreshMeetDevices();
+      $("at-cam").textContent=next?"📷 Вимкнути камеру":"📷 Увімкнути камеру"; setMediaButtonState("at-cam",next); await refreshMeetDevices();
       if(!next){bgProcessor=null;window.__atBlurOn=false;}
     }catch(e){toast("Камера: "+e.message);}
   }
@@ -536,11 +553,11 @@ document.addEventListener("DOMContentLoaded",async()=>{if(authToken){try{await e
       if (next) {
         // On Chrome/Edge choose a browser tab and enable "Share tab audio".
         await p.setScreenShareEnabled(true, { audio:{ restrictOwnAudio:true }, systemAudio:"include", suppressLocalAudioPlayback:true });
-        $("at-screen").textContent="⏹ Зупинити демонстрацію";
+        $("at-screen").textContent="⏹ Зупинити демонстрацію"; setMediaButtonState("at-screen",true);
         toast("Демонстрацію запущено. Для звуку вкладки оберіть вкладку браузера та увімкніть «Поділитися звуком вкладки».");
       } else {
         await p.setScreenShareEnabled(false);
-        $("at-screen").textContent="🖥 Екран + звук";
+        $("at-screen").textContent="🖥 Екран + звук"; setMediaButtonState("at-screen",false);
       }
     }catch(e){toast("Демонстрація екрана: "+e.message);}
   }
@@ -841,7 +858,7 @@ document.addEventListener("DOMContentLoaded",async()=>{if(authToken){try{await e
     if(bgObjectUrl){URL.revokeObjectURL(bgObjectUrl);bgObjectUrl=null;}bgProcessor=null;window.__atBlurOn=false;
     handRaised=false;meetStartedAt=0;meetNameMap={};if($("at-hand"))$("at-hand").textContent="✋ Підняти руку";
     if($("at-mute-all"))$("at-mute-all").classList.add("hidden");
-    if($("at-screen"))$("at-screen").textContent="🖥 Екран + звук";
+    if($("at-screen")){$("at-screen").textContent="🖥 Екран + звук";setMediaButtonState("at-screen",false);}setMediaButtonState("at-mic",false);setMediaButtonState("at-cam",false);
     remoteEls.forEach(el=>{if(el&&el.remove)el.remove();});remoteEls.clear();
     ["at-meet-settings-modal","at-meet-bg-picker"].forEach(id=>{const x=$(id);if(x)x.remove();});
     const root=$("at-meet-modal");if(root)root.classList.add("hidden");
@@ -925,6 +942,7 @@ document.addEventListener("DOMContentLoaded",async()=>{if(authToken){try{await e
   if(pendingMeetLink&&!((typeof authToken!=="undefined")&&authToken)){
     const ask=()=>{if(typeof showAuthModal==="function")showAuthModal();};window.addEventListener("load",()=>setTimeout(ask,900),{once:true});
   }
+  window.addEventListener("load",()=>setTheme(localStorage.getItem("artesolymp_theme")||"light-blue"),{once:true});
   window.addEventListener("beforeunload",()=>{stopChessGameView();if(liveRoom){try{liveRoom.disconnect();}catch(_){}}});
 
   let atMediaBusy=false;
