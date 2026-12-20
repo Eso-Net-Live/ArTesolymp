@@ -263,7 +263,7 @@
                         Онлайн-тестування та олімпіади <span class="theme-accent-color">в реальному часі</span>
                     </h1>
                     <p class="text-base sm:text-lg theme-text-secondary leading-relaxed">
-                        Олімпіадна платформа з кастомними розділами, зображеннями, питаннями з кодом, автоматичним оцінюванням і збереженням у Google Sheets.
+                        Тести, олімпіади та окремі практичні задачі з програмування, української мови й інших предметів. Дані зберігаються в Google Sheets.
                     </p>
                     <div class="flex flex-wrap gap-4 pt-2">
                         <button onclick="openAccessCodeModal()" class="theme-btn-primary px-6 py-3.5 rounded-2xl text-sm font-bold flex items-center gap-2 shadow-lg hover:scale-105 transition-all">
@@ -271,6 +271,9 @@
                         </button>
                         <button onclick="showCreatorModal()" class="px-6 py-3.5 rounded-2xl text-sm font-bold border theme-border theme-bg-card hover:border-sky-400 flex items-center gap-2 transition-all">
                             <i class="fa-solid fa-plus-circle theme-accent-color"></i> Конструктор тестів
+                        </button>
+                        <button onclick="showTaskCreator()" class="px-6 py-3.5 rounded-2xl text-sm font-bold border theme-border theme-bg-card hover:border-emerald-400 flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-laptop-code text-emerald-500"></i> Конструктор задач
                         </button>
                         <button onclick="showDocs()" class="px-6 py-3.5 rounded-2xl text-sm font-bold border theme-border theme-bg-card hover:border-sky-400 flex items-center gap-2 transition-all">
                             <i class="fa-solid fa-book theme-accent-color"></i> Документація
@@ -322,6 +325,28 @@
                     <!-- Dynamic rendering -->
                 </div>
             </div>
+
+            <!-- Public practice tasks -->
+            <section class="space-y-4 pt-2" id="public-tasks-section">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-extrabold">Публічні задачі</h2>
+                        <p class="text-xs theme-text-secondary">Практика без таймера й анти-списування. Кожну задачу можна проходити повторно.</p>
+                    </div>
+                    <button onclick="showTaskCreator()" class="theme-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i> Створити задачу</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px] gap-3">
+                    <label class="relative block"><i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 theme-text-secondary"></i>
+                        <input id="tasks-search" oninput="renderPublicTasks()" type="search" autocomplete="off" placeholder="Пошук задач за назвою, тегом або предметом…" class="w-full pl-10 pr-4 py-3 rounded-xl border theme-border theme-bg-card text-sm">
+                    </label>
+                    <select id="tasks-difficulty-filter" onchange="renderPublicTasks()" class="w-full p-3 rounded-xl border theme-border theme-bg-card text-sm font-semibold">
+                        <option value="all">Будь-яка складність</option>
+                        <option>Новачок</option><option>Легкий</option><option>Середній</option><option>Практичний</option><option>Складний</option><option>Експерт</option><option>Хардкор</option><option>Максимальний</option>
+                    </select>
+                </div>
+                <p id="tasks-count" class="text-xs theme-text-secondary" aria-live="polite"></p>
+                <div id="tasks-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6"></div>
+            </section>
         </div>
 
         <!-- ================= PROFILE / MANAGEMENT ================= -->
@@ -704,6 +729,9 @@
                     <button id="btn-retry-submit" onclick="retrySubmitAttempt()" class="hidden theme-btn-primary px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg">
                         <i class="fa-solid fa-rotate-right"></i> Повторити надсилання
                     </button>
+                    <button id="btn-retry-task" onclick="retryCurrentTask()" class="hidden theme-btn-primary px-6 py-3 rounded-xl font-bold items-center justify-center gap-2 shadow-lg">
+                        <i class="fa-solid fa-rotate-right"></i> Пройти ще раз
+                    </button>
                     <button onclick="saveAnswersToPC()" class="theme-btn-primary px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg">
                         <i class="fa-solid fa-download"></i> Зберегти протокол (.json)
                     </button>
@@ -872,6 +900,12 @@
                     <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Опис тесту:</label>
                     <textarea id="builder-desc" placeholder="Короткі вказівки для учасників..." class="w-full p-3 rounded-xl border theme-border theme-bg-card text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 h-16 resize-none"></textarea>
                 </div>
+                <div id="builder-difficulty-wrap">
+                    <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Складність</label>
+                    <select id="builder-difficulty" class="w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
+                        <option>Новачок</option><option>Легкий</option><option selected>Середній</option><option>Практичний</option><option>Складний</option><option>Експерт</option><option>Хардкор</option><option>Максимальний</option>
+                    </select>
+                </div>
                 <div class="sm:col-span-3">
                     <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Дедлайн (дата та час закриття тесту):</label>
                     <input type="datetime-local" id="builder-deadline" class="w-full p-3 rounded-xl border theme-border theme-bg-card text-sm font-bold focus:outline-none focus:ring-2 focus:ring-sky-500">
@@ -970,6 +1004,49 @@
         </div>
     </div>
 
+
+    <!-- MODAL: TASK PRACTICE CONSTRUCTOR -->
+    <div id="modal-task-builder" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto hidden">
+        <div class="theme-bg-card border theme-border rounded-3xl max-w-3xl w-full p-6 md:p-8 space-y-5 shadow-2xl relative my-8">
+            <button onclick="hideTaskCreator()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600" aria-label="Закрити"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl theme-accent-bg-light theme-accent-color flex items-center justify-center text-xl"><i class="fa-solid fa-laptop-code"></i></div>
+                <div><h3 id="task-builder-title" class="text-xl font-extrabold">Конструктор задач</h3><p class="text-xs theme-text-secondary">Одна задача · теги замість вкладок · необмежена практика без анти-списування</p></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="sm:col-span-2 text-xs font-bold theme-text-secondary">Назва задачі
+                    <input id="task-title" maxlength="180" placeholder="Наприклад: Сума двох чисел" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
+                </label>
+                <label class="sm:col-span-2 text-xs font-bold theme-text-secondary">Опис та умова
+                    <textarea id="task-description" maxlength="5000" rows="3" placeholder="Опишіть, що потрібно зробити…" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm"></textarea>
+                </label>
+                <label class="text-xs font-bold theme-text-secondary">Теги (через кому)
+                    <input id="task-tags" placeholder="Програмування, Python, Алгоритми" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
+                </label>
+                <label class="text-xs font-bold theme-text-secondary">Складність
+                    <select id="task-difficulty" onchange="this.dataset.userSelected='1'" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
+                        <option>Новачок</option><option>Легкий</option><option selected>Середній</option><option>Практичний</option><option>Складний</option><option>Експерт</option><option>Хардкор</option><option>Максимальний</option>
+                    </select>
+                </label>
+                <label class="text-xs font-bold theme-text-secondary">Публікація
+                    <select id="task-visibility" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm"><option value="public">Публічна — у списку задач</option><option value="private">Приватна — лише для мене</option></select>
+                </label>
+                <div class="sm:col-span-2 rounded-2xl border theme-border p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold text-sm">Тип задачі та JSON</div><p class="text-[11px] theme-text-secondary">Рівно одне завдання. JSON має описувати один об’єкт question.</p></div>
+                        <div class="flex flex-wrap gap-2"><button type="button" onclick="setTaskPreset('python')" class="px-3 py-2 rounded-lg border theme-border text-xs font-bold">Python</button><button type="button" onclick="setTaskPreset('ukrainian')" class="px-3 py-2 rounded-lg border theme-border text-xs font-bold">Укр. мова</button></div>
+                    </div>
+                    <textarea id="task-json-editor" spellcheck="false" rows="16" class="w-full p-3 rounded-xl border theme-border theme-bg-main text-xs font-code" placeholder='{"type":"code","title":"Сума двох чисел","points":100,"referenceCode":"..."}'></textarea>
+                    <div class="flex flex-wrap items-center justify-between gap-2"><p id="task-json-status" class="text-xs theme-text-secondary">Підтримуються code, text, single, multiple, matching та date.</p>
+                        <button type="button" onclick="validateTaskJson()" class="px-3 py-2 rounded-lg border theme-border text-xs font-bold"><i class="fa-solid fa-check mr-1"></i> Перевірити JSON</button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex flex-wrap justify-between gap-3 pt-3 border-t theme-border">
+                <button onclick="hideTaskCreator()" class="px-5 py-2.5 rounded-xl border theme-border text-sm font-semibold">Скасувати</button>
+                <button id="task-publish-btn" onclick="publishTaskFromJson()" class="theme-btn-primary px-6 py-2.5 rounded-xl text-sm font-bold"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>Опублікувати задачу</button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL: ВИБІР СПОСОБУ СТВОРЕННЯ ТЕСТУ -->
     <div id="modal-create-choice" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto hidden">
@@ -1589,6 +1666,7 @@
                 testsDatabase = [ ...(demo ? [demo] : []), ...(data.tests || []).filter(t => t.id !== DEMO_TEST_ID) ];
                 applyCurrentUserUI();
                 renderTestsList();
+                renderPublicTasks();
                 if (hadToken) loadStudentProgress();
                 return true;
             } catch (err) {
@@ -1796,14 +1874,14 @@
                     row.appendChild(label);
                     const meta = document.createElement("div");
                     meta.className = "text-[11px] theme-text-secondary mb-2";
-                    meta.textContent = `${t.kind === "olympiad" ? "Олімпіада" : "Тест"} · ${t.isPublic ? "публічна" : "приватна"} · ${t.hasPassword ? "з паролем" : "без пароля"} · ${t.allowRepeat ? "повторне проходження дозволено" : "лише один раз"} · до ${new Date(t.deadline).toLocaleString("uk-UA")}`;
+                    meta.textContent = t.kind === "task" ? `Практична задача · ${t.isPublic ? "публічна" : "приватна"} · ${t.difficulty || "Середній"} · теги: ${(t.tags || []).join(", ")}` : `${t.kind === "olympiad" ? "Олімпіада" : "Тест"} · ${t.isPublic ? "публічна" : "приватна"} · ${t.hasPassword ? "з паролем" : "без пароля"} · ${t.allowRepeat ? "повторне проходження дозволено" : "лише один раз"} · до ${new Date(t.deadline).toLocaleString("uk-UA")}`;
                     row.appendChild(meta);
                     const controls = document.createElement("div");
                     controls.className = "flex flex-wrap gap-3";
                     const edit = document.createElement("button");
                     edit.className = "text-xs theme-accent-color font-bold";
-                    edit.textContent = "Редагувати";
-                    edit.onclick = () => editOwnTest(t.id);
+                    edit.textContent = t.kind === "task" ? "Редагувати задачу" : "Редагувати";
+                    edit.onclick = () => t.kind === "task" ? editOwnTask(t.id) : editOwnTest(t.id);
                     controls.appendChild(edit);
                     const dlJson = document.createElement("button");
                     dlJson.className = "text-xs theme-accent-color font-bold";
@@ -1820,12 +1898,12 @@
                     resBtn.className = "text-xs theme-accent-color font-bold";
                     resBtn.innerHTML = '<i class="fa-solid fa-table mr-1"></i>Результати';
                     resBtn.onclick = () => openResultsModal(t.id);
-                    controls.appendChild(resBtn);
+                    if (t.kind !== "task") controls.appendChild(resBtn);
                     const codeBtn = document.createElement("button");
                     codeBtn.className = "text-xs theme-accent-color font-bold";
                     codeBtn.innerHTML = '<i class="fa-regular fa-copy mr-1"></i>Копіювати код';
                     codeBtn.onclick = () => { if (t.code) navigator.clipboard.writeText(t.code).then(() => showNotification(`Код ${t.code} скопійовано!`)); };
-                    controls.appendChild(codeBtn);
+                    if (t.kind !== "task") controls.appendChild(codeBtn);
                     const del = document.createElement("button");
                     del.className = "text-xs text-red-500 font-bold";
                     del.textContent = "Видалити";
@@ -1834,7 +1912,7 @@
                     row.appendChild(controls);
                     created.appendChild(row);
                 });
-                if (!data.created || !data.created.length) created.textContent = "Ви ще не створювали тестів.";
+                if (!data.created || !data.created.length) created.textContent = "Ви ще не створювали тестів або задач.";
 
                 const attempts = document.getElementById("profile-attempts");
                 attempts.innerHTML = "";
@@ -2062,7 +2140,7 @@
             const search = (document.getElementById('catalog-search')?.value || '').trim().toLocaleLowerCase('uk-UA');
             const filter = document.getElementById('catalog-filter')?.value || 'all';
             const favorites = new Set(getFavoriteTestIds());
-            const publicOnly = testsDatabase.filter(t => t.id === DEMO_TEST_ID || (API_URL && t.isPublic));
+            const publicOnly = testsDatabase.filter(t => t.kind!=="task" && (t.id === DEMO_TEST_ID || (API_URL && t.isPublic)));
             const filtered = publicOnly.filter(test => {
                 if (filter === 'test' && test.kind === 'olympiad') return false;
                 if (filter === 'olympiad' && test.kind !== 'olympiad') return false;
@@ -2092,6 +2170,7 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">Публічна</span>
                                 <span class="px-2.5 py-1 rounded-lg text-xs font-bold theme-badge">${test.kind === 'olympiad' ? 'Олімпіада' : 'Тест'}</span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold border theme-border">Складність: ${escapeHtml(test.difficulty || 'Середній')}</span>
                                 ${test.requiresPassword ? '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-600"><i class="fa-solid fa-lock mr-1"></i>За паролем</span>' : ''}
                             </div>
                             <button onclick="toggleFavoriteTest(${jsString(test.id)})" aria-label="${isFavorite ? 'Прибрати з обраного' : 'Додати до обраного'}" title="${isFavorite ? 'Прибрати з обраного' : 'Додати до обраного'}" class="shrink-0 w-10 h-10 rounded-xl border theme-border theme-bg-card theme-accent-color"><i class="${isFavorite ? 'fa-solid' : 'fa-regular'} fa-star"></i></button>
@@ -2111,6 +2190,23 @@
                             <i class="fa-solid ${test.requiresPassword ? 'fa-lock' : 'fa-play'}"></i>${test.requiresPassword ? 'Ввести пароль' : 'Почати'}
                         </button>
                     </div>`;
+                container.appendChild(card);
+            });
+        }
+
+        function renderPublicTasks() {
+            const container=document.getElementById('tasks-grid'); if(!container) return;
+            const search=(document.getElementById('tasks-search')?.value||'').trim().toLocaleLowerCase('uk-UA');
+            const difficulty=document.getElementById('tasks-difficulty-filter')?.value||'all';
+            const tasks=testsDatabase.filter(t=>t.kind==='task' && t.isPublic && (!difficulty || difficulty==='all' || (t.difficulty||'Середній')===difficulty))
+                .filter(t=>!search || [t.title,t.description,...(t.tags||[])].join(' ').toLocaleLowerCase('uk-UA').includes(search));
+            const count=document.getElementById('tasks-count'); if(count) count.textContent=`Знайдено задач: ${tasks.length} · усі задачі можна проходити повторно`;
+            container.innerHTML='';
+            if(!tasks.length){container.innerHTML='<div class="md:col-span-2 rounded-2xl border theme-border theme-bg-card p-8 text-center"><i class="fa-solid fa-code text-2xl theme-accent-color"></i><p class="font-bold mt-3">Поки немає задач за цим запитом</p><p class="text-sm theme-text-secondary mt-1">Створіть першу задачу або змініть фільтр.</p></div>';return;}
+            tasks.forEach(task=>{
+                const card=document.createElement('article');
+                card.className='p-4 sm:p-6 rounded-2xl theme-bg-card border theme-border shadow-md flex flex-col justify-between gap-4 min-w-0';
+                card.innerHTML=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">Практика</span><span class="px-2.5 py-1 rounded-lg text-xs font-bold border theme-border">${escapeHtml(task.difficulty||'Середній')}</span></div><h3 class="text-lg sm:text-xl font-bold break-words">${escapeHtml(task.title||'Без назви')}</h3><p class="text-sm theme-text-secondary break-words">${escapeHtml(task.description||'')}</p><div class="flex flex-wrap gap-1.5">${(task.tags||[]).map(tag=>`<span class="text-[10px] font-bold px-2 py-1 rounded-lg theme-badge">${escapeHtml(tag)}</span>`).join('')}</div>${task.ownerName?`<p class="text-xs theme-text-secondary">Автор: ${window.pfLink?window.pfLink(task.ownerId,task.ownerName):escapeHtml(task.ownerName)}</p>`:''}</div><div class="flex items-center justify-between gap-3 border-t theme-border pt-3"><span class="text-xs theme-text-secondary"><i class="fa-solid fa-rotate mr-1"></i>Без обмеження спроб</span><button onclick="startTestSession(${jsString(task.id)},false)" class="theme-btn-primary px-4 py-3 rounded-xl font-bold text-xs"><i class="fa-solid fa-play mr-1"></i>Практикуватися</button></div>`;
                 container.appendChild(card);
             });
         }
@@ -2171,10 +2267,15 @@
 
             document.getElementById('active-test-title').querySelector('span').innerText = test.title;
             document.getElementById('total-q-count').innerText = test.questions.length;
+            const isPracticeTask=test.kind==='task';
+            const topHint=document.querySelector('#section-test .test-topbar p');
+            if(topHint) topHint.textContent=isPracticeTask?'Одна практична задача · можна повторювати без обмежень':`Питання ${currentQuestionIndex+1} з ${test.questions.length}`;
+            document.getElementById('btn-finish').innerHTML=isPracticeTask?'<i class="fa-solid fa-check"></i> Завершити практику':'<i class="fa-solid fa-check-double"></i> Завершити олімпіаду';
             document.getElementById('preview-mode-badge').classList.toggle('hidden', !isPreview);
             document.getElementById('live-mode-badge').classList.toggle('hidden', isPreview);
             showSection('test');
-            if (window.__startAntiCheat) window.__startAntiCheat(restoredAntiCheatWarnings);
+            if (!isPracticeTask && window.__startAntiCheat) window.__startAntiCheat(restoredAntiCheatWarnings);
+            else if (window.__stopAntiCheat) window.__stopAntiCheat();
             startLiveTimer();
             renderInTestTabs();
             selectInTestTab(activeTabName);
@@ -2208,6 +2309,10 @@
 
         function startLiveTimer() {
             clearInterval(timerInterval);
+            const timerBlock=document.getElementById('live-timer')?.parentElement;
+            const isPracticeTask=activeTest && activeTest.kind==='task';
+            if(timerBlock) timerBlock.classList.toggle('hidden',isPracticeTask);
+            if(isPracticeTask) return;
             const deadlineMs = new Date(activeTest.deadline).getTime();
 
             const updateTimer = () => {
@@ -2248,6 +2353,8 @@
         function renderInTestTabs() {
             const container = document.getElementById('test-section-tabs');
             container.innerHTML = '';
+            const wrap=container.parentElement;
+            if(activeTest && activeTest.kind==='task'){wrap.classList.add('hidden');return;} else wrap.classList.remove('hidden');
 
             const tabs = activeTest.tabs && activeTest.tabs.length > 0 ? activeTest.tabs : ["Основний розділ"];
 
@@ -2291,6 +2398,7 @@
         function renderPills() {
             const container = document.getElementById('question-pills');
             container.innerHTML = '';
+            if(activeTest && activeTest.kind==='task'){container.classList.add('hidden');return;} else container.classList.remove('hidden');
 
             const tabQuestions = getTabQuestions();
 
@@ -2338,7 +2446,7 @@
             let html = `
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold theme-badge px-3 py-1 rounded-full">${escapeHtml(typeNames[q.type] || 'Питання')} • ${escapeHtml(q.tabName || 'Загальний')}</span>
+                        <span class="text-xs font-bold theme-badge px-3 py-1 rounded-full">${activeTest.kind==='task'?'Практична задача':`${escapeHtml(typeNames[q.type] || 'Питання')} • ${escapeHtml(q.tabName || 'Загальний')}`}</span>
                         <span class="text-xs theme-text-secondary font-semibold"><i class="fa-solid fa-star text-amber-400 mr-1"></i>${q.points || 0} Балів</span>
                     </div>
                     <h3 class="text-xl md:text-2xl font-bold leading-snug">${escapeHtml(q.title)}</h3>
@@ -2447,7 +2555,8 @@
             else if (q.type === 'text') {
                 const val = userAnswers[q.id] || '';
                 html += `
-                    <textarea oninput="userAnswers[${jsString(q.id)}] = this.value; queueProgressSave(); renderPills(); renderInTestTabs();" placeholder="Введіть відповідь..." class="w-full h-32 p-4 rounded-2xl border theme-border theme-bg-card text-sm focus:outline-none resize-none">${escapeHtml(val)}</textarea>
+                    <textarea id="task-text-input-${q.id}" oninput="userAnswers[${jsString(q.id)}] = this.value; queueProgressSave(); renderPills(); renderInTestTabs();" placeholder="${activeTest.kind==='task'?'Відредагуйте або введіть текст тут…':'Введіть відповідь...'}" class="w-full h-40 p-4 rounded-2xl border theme-border theme-bg-card text-sm focus:outline-none resize-y">${escapeHtml(val)}</textarea>
+                    ${activeTest.kind==='task'?`<div class="rounded-2xl border theme-border p-4 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><p class="font-bold text-sm">Перевірка українського тексту</p><p class="text-xs theme-text-secondary">Знайду орфографічні, граматичні та пунктуаційні помилки.</p></div><button onclick="checkTaskText(${jsString(q.id)})" class="theme-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-spell-check mr-1"></i>Перевірити</button></div><div id="task-text-check-${q.id}" class="hidden text-sm space-y-2" aria-live="polite"></div></div>`:''}
                 `;
             }
             else if (q.type === 'date') {
@@ -2710,6 +2819,26 @@
             }
         }
 
+        async function checkTaskText(qId) {
+            const output=document.getElementById(`task-text-check-${qId}`);
+            const text=String(userAnswers[qId]||'').trim();
+            if(!output) return;
+            if(!text){showNotification('Спочатку введіть текст для перевірки.');return;}
+            if(!window.currentAttemptId){showNotification('Відкрийте задачу з публічного списку, щоб перевірити текст.');return;}
+            output.classList.remove('hidden'); output.innerHTML='<p class="theme-text-secondary">Перевіряю текст…</p>';
+            try {
+                await apiRequest('saveProgress',{attemptId:window.currentAttemptId,answers:userAnswers});
+                const result=await apiRequest('checkTaskText',{attemptId:window.currentAttemptId,questionId:qId,text});
+                const issues=Array.isArray(result.issues)?result.issues:[];
+                output.innerHTML=`<div class="rounded-xl p-3 theme-accent-bg-light"><p class="font-bold">${escapeHtml(result.summary||'Перевірку завершено')}</p><p class="text-xs theme-text-secondary mt-1">Знайдено помилок: ${issues.length}</p></div>${issues.length?`<div class="space-y-2">${issues.map((x,i)=>`<div class="rounded-xl border theme-border p-3"><p class="text-xs font-bold">${i+1}. ${escapeHtml(x.reason||'Мовна помилка')}</p><p class="text-xs mt-1"><span class="text-red-500 line-through">${escapeHtml(x.original||'')}</span> → <span class="text-emerald-600 font-semibold">${escapeHtml(x.correction||'')}</span></p></div>`).join('')}</div>`:'<p class="text-sm font-semibold text-emerald-600">Помилок не знайдено. Чудова робота!</p>'}<details class="rounded-xl border theme-border p-3"><summary class="cursor-pointer text-xs font-bold">Показати виправлений текст</summary><pre class="mt-2 text-xs whitespace-pre-wrap break-words">${escapeHtml(result.correctedText||text)}</pre><button type="button" onclick="copyTaskCorrectedText(${jsString(result.correctedText||text)})" class="mt-2 px-3 py-2 rounded-lg border theme-border text-xs font-bold"><i class="fa-regular fa-copy mr-1"></i>Скопіювати</button></details>`;
+            } catch(err) { output.textContent='Не вдалося перевірити текст: '+(err.message||err); }
+        }
+        function copyTaskCorrectedText(value) {
+            const text=String(value||'');
+            if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(()=>showNotification('Виправлений текст скопійовано.')).catch(()=>showNotification('Не вдалося скопіювати текст.'));
+            else showNotification('Браузер не дозволив скопіювати текст.');
+        }
+
         function setSingleChoice(qId, idx) {
             userAnswers[qId] = idx;
             queueProgressSave();
@@ -2792,6 +2921,13 @@
             const breakdown = document.getElementById('results-breakdown');
             breakdown.innerHTML = '';
             document.getElementById('btn-retry-submit').classList.add('hidden');
+            const taskRetry=document.getElementById('btn-retry-task');
+            if(taskRetry){taskRetry.classList.toggle('hidden',!(activeTest.kind==='task'&&!isPreviewSession));taskRetry.classList.toggle('flex',activeTest.kind==='task'&&!isPreviewSession);}
+            const resultHeading=document.querySelector('#section-results h2');
+            if(resultHeading) resultHeading.textContent=activeTest.kind==='task'?'Практику завершено!':'Робота Успішно Відправлена!';
+            const resultSubtitle=document.querySelector('#section-results .space-y-2 > p');
+            if(resultSubtitle) resultSubtitle.textContent=activeTest.kind==='task'?'Це лише одна спроба практики. Ви можете одразу почати знову.':'Результат відображається нижче. Для збереження в Google Sheets потрібне підключення Apps Script.';
+            document.getElementById('final-score').parentElement.classList.toggle('hidden',activeTest.kind==='task');
             let totalPoints = 0;
             let possiblePoints = 0;
             let serverSubmitted = false;
@@ -2884,7 +3020,10 @@
             document.getElementById('final-percentage').innerText = `Учасник: ${currentUser.name}`;
             const deadlineDate = new Date(activeTest.deadline);
             const now = new Date();
-            if (now < deadlineDate && !isPreviewSession) {
+            if (activeTest.kind==='task') {
+                document.getElementById('deadline-notice-box').classList.add('hidden');
+                document.getElementById('breakdown-wrapper').classList.add('hidden');
+            } else if (now < deadlineDate && !isPreviewSession) {
                 document.getElementById('deadline-notice-box').classList.remove('hidden');
                 document.getElementById('breakdown-wrapper').classList.add('hidden');
             } else {
@@ -2894,6 +3033,13 @@
             window.currentAttemptId = null;
             window.finishInProgress = false;
             window.deadlineAutoRetryCount = 0;
+        }
+        async function retryCurrentTask() {
+            if(!activeTest || activeTest.kind!=='task') return;
+            const id=activeTest.id;
+            window.currentAttemptId=null;
+            window.finishInProgress=false;
+            await startTestSession(id,false);
         }
         async function retrySubmitAttempt() {
             if (!window.currentAttemptId) {
@@ -2936,6 +3082,7 @@
             document.getElementById('builder-visibility').value = "private";
             document.getElementById('builder-allow-repeat').value = "false";
             document.getElementById('builder-kind').value = "test";
+            document.getElementById('builder-difficulty').value = "Середній";
             document.getElementById('builder-password').value = "";
             document.getElementById('builder-password-help').textContent = "Для публічної олімпіади пароль теж можна ввімкнути. На сервері зберігається лише хеш.";
             document.getElementById('builder-password-remove-wrap').classList.add('hidden');
@@ -2965,6 +3112,7 @@
                 document.getElementById('builder-visibility').value = t.isPublic ? "public" : "private";
                 document.getElementById('builder-allow-repeat').value = t.allowRepeat ? "true" : "false";
                 document.getElementById('builder-kind').value = t.kind || "test";
+                document.getElementById('builder-difficulty').value = t.difficulty || "Середній";
                 document.getElementById('builder-password').value = "";
                 document.getElementById('builder-password-help').textContent = t.hasPassword
                     ? "Для зміни пароля введіть новий. Порожнє поле залишить поточний пароль без змін."
@@ -3519,6 +3667,7 @@
                 isPublic: document.getElementById("builder-visibility").value === "public",
                 allowRepeat: document.getElementById("builder-allow-repeat").value === "true",
                 kind: document.getElementById("builder-kind").value,
+                difficulty: document.getElementById("builder-difficulty").value,
                 password,
                 removePassword,
                 antiCheat: {
@@ -3542,7 +3691,7 @@
                     document.getElementById('modal-published').classList.remove('hidden');
                 }
                 builderEditingTestId = null;
-                refreshFromServer(); renderTestsList(); loadProfile();
+                refreshFromServer(); renderTestsList(); renderPublicTasks(); loadProfile();
             }).catch(err => showNotification(err.message || "Не вдалося зберегти тест."));
         }
 
@@ -3571,12 +3720,113 @@
             if (e.key === 'Escape' && !document.getElementById('modal-test-password').classList.contains('hidden')) hideTestPasswordModal();
         });
 
+        let taskEditingId = null;
+        function showTaskCreator() {
+            if(!requireLogin()) return;
+            taskEditingId=null;
+            document.getElementById('task-builder-title').textContent='Конструктор задач';
+            document.getElementById('task-publish-btn').innerHTML='<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Опублікувати задачу';
+            document.getElementById('task-title').value='';
+            document.getElementById('task-description').value='';
+            document.getElementById('task-tags').value='';
+            document.getElementById('task-difficulty').value='Середній';document.getElementById('task-difficulty').dataset.userSelected='0';
+            document.getElementById('task-visibility').value='public';
+            document.getElementById('task-json-editor').value=JSON.stringify({type:'code',title:'Сума двох чисел',description:'Зчитайте два цілих числа та виведіть їхню суму.',points:100,referenceCode:'a, b = map(int, input().split())\nprint(a + b)',inputFormat:'i<-100000 100000> i<-100000 100000>\ni<-200000 200000>',inputKind:'numbers',inputOptions:{},codeScoreMode:'partial',hiddenTestCount:20,maxChecks:0,memoryLimitMb:156,timeLimitMs:3000,testInputs:[]},null,2);
+            document.getElementById('task-json-status').textContent='Рівно одне завдання. Запуски та повторні спроби не обмежені.';
+            document.getElementById('modal-task-builder').classList.remove('hidden');
+        }
+        function hideTaskCreator(){document.getElementById('modal-task-builder').classList.add('hidden');taskEditingId=null;}
+        function setTaskPreset(kind){
+            const isPython=kind==='python';
+            document.getElementById('task-title').value=isPython?'Сума двох чисел':'Відредагуйте текст українською';
+            document.getElementById('task-description').value=isPython?'Зчитайте два цілі числа через пробіл та виведіть їхню суму.':'Виправте орфографічні, граматичні й пунктуаційні помилки в наведеному тексті. Після редагування натисніть «Перевірити». '; 
+            document.getElementById('task-tags').value=isPython?'Програмування, Python, Алгоритми':'Українська мова, Правопис, Редагування тексту';
+            document.getElementById('task-json-editor').value=JSON.stringify(isPython?{type:'code',title:'Сума двох чисел',description:'Зчитайте два цілі числа через пробіл і виведіть їх суму.',points:100,referenceCode:'a, b = map(int, input().split())\nprint(a + b)',inputFormat:'i<-100000 100000> i<-100000 100000>\ni<-200000 200000>',inputKind:'numbers',inputOptions:{},codeScoreMode:'partial',hiddenTestCount:20,maxChecks:0,memoryLimitMb:156,timeLimitMs:3000,testInputs:[]}:{type:'text',title:'Відредагуйте текст',description:'Перепишіть текст, виправивши мовні помилки. Потім натисніть «Перевірити».',points:0,aiPrompt:'Перевір українську орфографію, граматику та пунктуацію.'},null,2);
+            validateTaskJson();
+        }
+        function parseTaskQuestionJson(){
+            const raw=JSON.parse(document.getElementById('task-json-editor').value||'{}');
+            if(!raw||typeof raw!=='object'||Array.isArray(raw)) throw new Error('JSON має бути об’єктом.');
+            let q=raw.question;
+            if(!q && Array.isArray(raw.questions)){if(raw.questions.length!==1)throw new Error('У задачі дозволено рівно одне питання.');q=raw.questions[0];}
+            if(!q && raw.type) q=raw;
+            if(!q||typeof q!=='object'||Array.isArray(q)) throw new Error('Додайте об’єкт question або одне питання в questions.');
+            const allowed=['code','text','single','multiple','matching','date'];
+            if(!allowed.includes(String(q.type||''))) throw new Error('Тип задачі має бути code, text, single, multiple, matching або date.');
+            return {root:raw,question:{...q}};
+        }
+        function validateTaskJson(){
+            const status=document.getElementById('task-json-status');
+            try{const p=parseTaskQuestionJson();if(!String(document.getElementById('task-title').value||p.root.title||p.question.title||'').trim())throw new Error('Вкажіть назву задачі.');
+                status.textContent=`JSON коректний · тип: ${p.question.type} · одне завдання`;status.className='text-xs text-emerald-600';return true;
+            }catch(e){status.textContent='Помилка: '+e.message;status.className='text-xs text-red-500';return false;}
+        }
+        async function publishTaskFromJson(){
+            if(!requireLogin())return;
+            const button=document.getElementById('task-publish-btn');
+            try{
+                const parsed=parseTaskQuestionJson(),root=parsed.root,q=parsed.question;
+                const title=String(document.getElementById('task-title').value||root.title||q.title||'').trim();
+                const description=String(document.getElementById('task-description').value||root.description||q.description||'').trim();
+                const tagInput=document.getElementById('task-tags').value.trim();
+                const tags=tagInput?tagInput.split(/[;,]/).map(x=>x.trim()).filter(Boolean):(Array.isArray(root.tags)?root.tags:[]);
+                const difficulty=document.getElementById('task-difficulty').dataset.userSelected==='1' ? document.getElementById('task-difficulty').value : (root.difficulty || document.getElementById('task-difficulty').value || 'Середній');
+                if(!title)throw new Error('Вкажіть назву задачі.');
+                if(!tags.length)throw new Error('Додайте хоча б один тег.');
+                if(!q.title)q.title=title;
+                if(!q.description && description)q.description=description;
+                q.tabName='Завдання';
+                if(q.type==='code'){
+                    q.allowedLangs=Array.isArray(q.allowedLangs)&&q.allowedLangs.length?q.allowedLangs:['python'];
+                    q.maxChecks=0;
+                    q.hiddenTestCount=Math.max(1,Math.min(100,Number(q.hiddenTestCount)||20));
+                }
+                const payload={title,description,kind:'task',difficulty,tags,isPublic:document.getElementById('task-visibility').value==='public',
+                    allowRepeat:true,deadline:'2099-12-31T23:59:59.000Z',code:'',password:'',antiCheat:{enabled:false},tabs:['Завдання'],questions:[q]};
+                button.disabled=true;button.classList.add('opacity-60');
+                const result=await apiRequest(taskEditingId?'updateTest':'createTest',taskEditingId?{testId:taskEditingId,test:payload}:{test:payload});
+                hideTaskCreator();
+                showNotification(result.updated?'Зміни задачі збережено.':'Задачу опубліковано.');
+                await refreshFromServer();
+                if(!payload.isPublic) showNotification('Приватну задачу збережено у вашому профілі.');
+            }catch(err){showNotification(err.message||'Не вдалося зберегти задачу.');}
+            finally{button.disabled=false;button.classList.remove('opacity-60');}
+        }
+        async function editOwnTask(taskId){
+            if(!requireLogin())return;
+            try{
+                const data=await apiRequest('getTestForEdit',{testId:taskId}),t=data.test;
+                if(t.kind!=='task')throw new Error('Це не практична задача.');
+                taskEditingId=t.id;
+                document.getElementById('task-builder-title').textContent='Редагування задачі';
+                document.getElementById('task-publish-btn').innerHTML='<i class="fa-solid fa-floppy-disk mr-2"></i>Зберегти задачу';
+                document.getElementById('task-title').value=t.title||'';
+                document.getElementById('task-description').value=t.description||'';
+                document.getElementById('task-tags').value=(t.tags||[]).join(', ');
+                document.getElementById('task-difficulty').value=t.difficulty||'Середній';document.getElementById('task-difficulty').dataset.userSelected='0';
+                document.getElementById('task-visibility').value=t.isPublic?'public':'private';
+                const q=(t.questions||[])[0]||{}; delete q.id;
+                document.getElementById('task-json-editor').value=JSON.stringify(q,null,2);
+                document.getElementById('modal-task-builder').classList.remove('hidden');
+            }catch(e){showNotification(e.message||'Не вдалося відкрити задачу.');}
+        }
+        window.showTaskCreator=showTaskCreator;
+        window.hideTaskCreator=hideTaskCreator;
+        window.setTaskPreset=setTaskPreset;
+        window.validateTaskJson=validateTaskJson;
+        window.publishTaskFromJson=publishTaskFromJson;
+        window.editOwnTask=editOwnTask;
+        window.checkTaskText=checkTaskText;
+        window.copyTaskCorrectedText=copyTaskCorrectedText;
+        window.retryCurrentTask=retryCurrentTask;
+
         window.onload = function() {
             const savedTheme = localStorage.getItem('artesolymp_theme') || 'light-blue';
             setTheme(savedTheme);
             applyCurrentUserUI();
             toggleAuthFields();
             renderTestsList();
+            renderPublicTasks();
             if (API_URL) refreshFromServer();
         };
     </script>
@@ -4094,6 +4344,7 @@
         return {
             warnings,
             test: { title, description, code, deadline, kind: isOlymp ? "olympiad" : "test", allowRepeat: reattempt, isPublic: !priv, password,
+                difficulty: ["Новачок","Легкий","Середній","Практичний","Складний","Експерт","Хардкор","Максимальний"].includes(String(root.difficulty||"")) ? String(root.difficulty) : "Середній",
                 antiCheat: isObj(root.antiCheat) ? root.antiCheat : {enabled:false,idleMinutes:3,maxWarnings:4,returnSeconds:5,monitorPaste:true},
                 tabs: sections, questions }
         };
@@ -4123,12 +4374,19 @@
         try {
             const data = await apiRequest("getTestForEdit", { testId });
             const t = data.test;
+            if(t.kind==="task"){
+                const q=(t.questions||[])[0]||{}; delete q.id;
+                const taskJson={kind:"task",title:t.title,description:t.description,tags:t.tags||[],difficulty:t.difficulty||"Середній",isPublic:!!t.isPublic,question:q};
+                downloadFile(`${safeName(t.title)}.json`,JSON.stringify(taskJson,null,2),"application/json");
+                showNotification("JSON задачі завантажено."); return;
+            }
             const tabs = Array.isArray(t.tabs) && t.tabs.length ? t.tabs : ["Основний розділ"];
             const out = {
                 name: t.title || "", code: t.code || "", discription: t.description || "",
                 deadline: fmtDeadline(t.deadline), isOlymp: t.kind === "olympiad", reattempt: !!t.allowRepeat,
-                private: !t.isPublic, password: null,
+                private: !t.isPublic, password: null, difficulty: t.difficulty || "Середній",
                 antiCheat: t.antiCheat || {enabled:false,idleMinutes:3,maxWarnings:4,returnSeconds:5,monitorPaste:true},
+                difficulty: t.difficulty || "Середній", tags: t.tags || [],
                 sections: tabs, questions: []
             };
             (t.questions || []).forEach(q => {
@@ -4183,6 +4441,7 @@
         $("builder-visibility").value = model.isPublic ? "public" : "private";
         $("builder-allow-repeat").value = model.allowRepeat ? "true" : "false";
         $("builder-kind").value = model.kind;
+        $("builder-difficulty").value = model.difficulty || "Середній";
         $("builder-password").value = model.password || "";
         const anti = model.antiCheat || {};
         $("builder-anti-cheat-enabled").checked = Boolean(anti.enabled);
