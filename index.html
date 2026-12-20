@@ -263,7 +263,7 @@
                         Онлайн-тестування та олімпіади <span class="theme-accent-color">в реальному часі</span>
                     </h1>
                     <p class="text-base sm:text-lg theme-text-secondary leading-relaxed">
-                        Тести, олімпіади та окремі практичні задачі з програмування, української мови й інших предметів. Дані зберігаються в Google Sheets.
+                        Тести, олімпіади та окремі практичні задачі з тими самими типами питань. Дані зберігаються в Google Sheets.
                     </p>
                     <div class="flex flex-wrap gap-4 pt-2">
                         <button onclick="openAccessCodeModal()" class="theme-btn-primary px-6 py-3.5 rounded-2xl text-sm font-bold flex items-center gap-2 shadow-lg hover:scale-105 transition-all">
@@ -303,7 +303,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <h2 class="text-2xl font-extrabold">Каталог олімпіад та тестувань</h2>
-                        <p class="text-xs theme-text-secondary">Публічні олімпіади доступні нижче. Приватні тести відкриваються строго за кодом доступу.</p>
+                        <p class="text-xs theme-text-secondary">Тут відображаються всі публічні тести та олімпіади. Приватні роботи відкриваються за кодом доступу.</p>
                     </div>
                 </div>
 
@@ -330,8 +330,8 @@
             <section class="space-y-4 pt-2" id="public-tasks-section">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h2 class="text-2xl font-extrabold">Публічні задачі</h2>
-                        <p class="text-xs theme-text-secondary">Практика без таймера й анти-списування. Кожну задачу можна проходити повторно.</p>
+                        <h2 class="text-2xl font-extrabold">Задачі для практики</h2>
+                        <p class="text-xs theme-text-secondary">Публічні задачі та ваші приватні задачі. Практика без таймера й анти-списування, з необмеженими повторними спробами.</p>
                     </div>
                     <button onclick="showTaskCreator()" class="theme-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i> Створити задачу</button>
                 </div>
@@ -392,8 +392,8 @@
                     </div>
                 </div>
                 <div class="rounded-2xl border theme-border p-4 mt-5">
-                    <h3 class="font-bold mb-3">Результати учасників (для вчителя — лише власні тести)</h3>
-                    <div id="teacher-results" class="space-y-2 text-sm theme-text-secondary">Доступно після входу в акаунт учителя.</div>
+                    <h3 class="font-bold mb-3">Відповіді та оцінювання моїх робіт</h3>
+                    <div id="teacher-results" class="space-y-2 text-sm theme-text-secondary">Відповіді за власними задачами та тестами з’являться після першого проходження.</div>
                 </div>
                 <section id="tracking-teacher-panel" class="rounded-2xl border theme-border p-4 mt-5 hidden">
                     <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-bold">Відстеження результатів учнів 👀</h3><p class="text-xs theme-text-secondary">Доступ до відповідей і оцінок відкривається лише після згоди учня.</p></div>
@@ -1007,44 +1007,60 @@
 
     <!-- MODAL: TASK PRACTICE CONSTRUCTOR -->
     <div id="modal-task-builder" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto hidden">
-        <div class="theme-bg-card border theme-border rounded-3xl max-w-3xl w-full p-6 md:p-8 space-y-5 shadow-2xl relative my-8">
+        <div class="theme-bg-card border theme-border rounded-3xl max-w-4xl w-full p-6 md:p-8 space-y-5 shadow-2xl relative my-8">
             <button onclick="hideTaskCreator()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600" aria-label="Закрити"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 pr-8">
                 <div class="w-12 h-12 rounded-2xl theme-accent-bg-light theme-accent-color flex items-center justify-center text-xl"><i class="fa-solid fa-laptop-code"></i></div>
-                <div><h3 id="task-builder-title" class="text-xl font-extrabold">Конструктор задач</h3><p class="text-xs theme-text-secondary">Одна задача · теги замість вкладок · необмежена практика без анти-списування</p></div>
+                <div><h3 id="task-builder-title" class="text-xl font-extrabold">Конструктор задач</h3><p class="text-xs theme-text-secondary">Одне питання · ті самі типи завдань, що й у тестах · необмежена практика без анти-списування</p></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label class="sm:col-span-2 text-xs font-bold theme-text-secondary">Назва задачі
-                    <input id="task-title" maxlength="180" placeholder="Наприклад: Сума двох чисел" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
+                    <input id="task-title" maxlength="180" placeholder="Назва практичної задачі" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
                 </label>
-                <label class="sm:col-span-2 text-xs font-bold theme-text-secondary">Опис та умова
-                    <textarea id="task-description" maxlength="5000" rows="3" placeholder="Опишіть, що потрібно зробити…" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm"></textarea>
+                <label class="sm:col-span-2 text-xs font-bold theme-text-secondary">Опис
+                    <textarea id="task-description" maxlength="5000" rows="3" placeholder="Короткий опис задачі (необов'язково)" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm"></textarea>
                 </label>
                 <label class="text-xs font-bold theme-text-secondary">Теги (через кому)
-                    <input id="task-tags" placeholder="Програмування, Python, Алгоритми" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
+                    <input id="task-tags" placeholder="Математика, Алгоритми, Python" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
                 </label>
                 <label class="text-xs font-bold theme-text-secondary">Складність
-                    <select id="task-difficulty" onchange="this.dataset.userSelected='1'" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
+                    <select id="task-difficulty" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
                         <option>Новачок</option><option>Легкий</option><option selected>Середній</option><option>Практичний</option><option>Складний</option><option>Експерт</option><option>Хардкор</option><option>Максимальний</option>
                     </select>
                 </label>
-                <label class="text-xs font-bold theme-text-secondary">Публікація
+                <label class="sm:col-span-2 text-xs font-bold theme-text-secondary">Публікація
                     <select id="task-visibility" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm"><option value="public">Публічна — у списку задач</option><option value="private">Приватна — лише для мене</option></select>
                 </label>
-                <div class="sm:col-span-2 rounded-2xl border theme-border p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold text-sm">Тип задачі та JSON</div><p class="text-[11px] theme-text-secondary">Рівно одне завдання. JSON має описувати один об’єкт question.</p></div>
-                        <div class="flex flex-wrap gap-2"><button type="button" onclick="setTaskPreset('python')" class="px-3 py-2 rounded-lg border theme-border text-xs font-bold">Python</button><button type="button" onclick="setTaskPreset('ukrainian')" class="px-3 py-2 rounded-lg border theme-border text-xs font-bold">Укр. мова</button></div>
-                    </div>
-                    <textarea id="task-json-editor" spellcheck="false" rows="16" class="w-full p-3 rounded-xl border theme-border theme-bg-main text-xs font-code" placeholder='{"type":"code","title":"Сума двох чисел","points":100,"referenceCode":"..."}'></textarea>
-                    <div class="flex flex-wrap items-center justify-between gap-2"><p id="task-json-status" class="text-xs theme-text-secondary">Підтримуються code, text, single, multiple, matching та date.</p>
-                        <button type="button" onclick="validateTaskJson()" class="px-3 py-2 rounded-lg border theme-border text-xs font-bold"><i class="fa-solid fa-check mr-1"></i> Перевірити JSON</button>
+            </div>
+            <div class="rounded-2xl border theme-border p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div><h4 class="font-bold text-sm">Питання задачі</h4><p class="text-[11px] theme-text-secondary">Додайте одне питання. Виберіть його тип і заповніть потрібні поля — як у конструкторі тестів.</p></div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="showTaskJsonImport()" class="px-3 py-2 rounded-lg border theme-border text-xs font-bold"><i class="fa-solid fa-file-import mr-1"></i> Імпорт JSON</button>
+                        <button type="button" onclick="exportTaskBuilderJson()" class="px-3 py-2 rounded-lg border theme-border text-xs font-bold"><i class="fa-solid fa-file-export mr-1"></i> Експорт JSON</button>
                     </div>
                 </div>
+                <div id="task-questions-list" class="space-y-4"></div>
+                <p class="text-[11px] theme-text-secondary">Доступні типи: Кодування, Одна правильна, Декілька правильних, Текстова відповідь (оцінює ШІ, підтверджує автор/викладач), Введення дати та Відповідність.</p>
             </div>
-            <div class="flex flex-wrap justify-between gap-3 pt-3 border-t theme-border">
-                <button onclick="hideTaskCreator()" class="px-5 py-2.5 rounded-xl border theme-border text-sm font-semibold">Скасувати</button>
-                <button id="task-publish-btn" onclick="publishTaskFromJson()" class="theme-btn-primary px-6 py-2.5 rounded-xl text-sm font-bold"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>Опублікувати задачу</button>
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-3 border-t theme-border">
+                <button type="button" onclick="previewTaskFromBuilder()" class="px-4 py-2.5 rounded-xl border theme-border text-sm font-bold"><i class="fa-solid fa-eye mr-1"></i>Переглянути задачу</button>
+                <div class="flex gap-2">
+                    <button onclick="hideTaskCreator()" class="px-4 py-2.5 rounded-xl border theme-border text-sm font-semibold">Скасувати</button>
+                    <button id="task-publish-btn" onclick="publishTaskFromBuilder()" class="theme-btn-primary px-6 py-2.5 rounded-xl text-sm font-bold"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>Опублікувати задачу</button>
+                </div>
             </div>
+        </div>
+    </div>
+
+    <!-- MODAL: IMPORT TASK JSON -->
+    <div id="modal-task-json-import" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[70] flex items-center justify-center p-4 hidden">
+        <div class="theme-bg-card border theme-border rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between gap-3"><h3 class="text-lg font-extrabold">Імпорт задачі з JSON</h3><button onclick="hideTaskJsonImport()" class="px-2 py-1 rounded-lg border theme-border" aria-label="Закрити"><i class="fa-solid fa-xmark"></i></button></div>
+            <p class="text-xs theme-text-secondary">Вставте JSON задачі або одного питання. Після імпорту поля відкриються у звичайному візуальному редакторі.</p>
+            <textarea id="task-json-import" spellcheck="false" rows="15" class="w-full p-3 rounded-xl border theme-border theme-bg-main text-xs font-code" placeholder='{"kind":"task","title":"Назва задачі","tags":["Алгоритми"],"difficulty":"Середній","question":{"type":"single","title":"Питання","options":["А","Б"],"correct":0,"points":10}}'></textarea>
+            <p id="task-json-import-status" class="text-xs theme-text-secondary" aria-live="polite"></p>
+            <div class="flex justify-end gap-2"><button onclick="hideTaskJsonImport()" class="px-4 py-2 rounded-xl border theme-border text-sm">Скасувати</button><button onclick="importTaskJsonIntoBuilder()" class="theme-btn-primary px-5 py-2 rounded-xl text-sm font-bold"><i class="fa-solid fa-file-import mr-1"></i> Імпортувати в редактор</button></div>
         </div>
     </div>
 
@@ -1240,6 +1256,7 @@
         let currentUser = readCachedUser();
 
         /* Database */
+        let catalogInfo = null;
         let testsDatabase = [
             // {
             //     id: "demo-olympiad-tabs",
@@ -1361,6 +1378,10 @@
             //     ]
             // },
         ];
+        try {
+            const cachedCatalog = JSON.parse(localStorage.getItem('artesolymp_public_catalog_cache') || '[]');
+            if (Array.isArray(cachedCatalog) && cachedCatalog.length) testsDatabase = cachedCatalog;
+        } catch (_) { /* ignore invalid local catalogue cache */ }
 
         let activeTest = null;
         let activeTabName = "";
@@ -1371,6 +1392,7 @@
         let builderQuestions = [];
         let builderTabs = ["Основний розділ"];
         let builderEditingTestId = null;
+        let taskBuilderMode = false;
         let isPreviewSession = false;
         let pendingPasswordTestId = "";
 
@@ -1661,9 +1683,12 @@
             const hadToken = Boolean(authToken);
             try {
                 const data = await apiRequest(hadToken ? "bootstrap" : "catalog");
+                if (!Array.isArray(data.tests)) throw new Error("API не повернув список робіт (поле tests відсутнє або має неправильний формат). Перевірте, чи розгорнута актуальна версія script.gs.");
+                catalogInfo = data.catalogInfo && typeof data.catalogInfo === 'object' ? data.catalogInfo : null;
                 if (hadToken && data.user) { currentUser = data.user; cacheCurrentUser(); }
                 const demo = testsDatabase.find(t => t.id === DEMO_TEST_ID);
-                testsDatabase = [ ...(demo ? [demo] : []), ...(data.tests || []).filter(t => t.id !== DEMO_TEST_ID) ];
+                testsDatabase = [ ...(demo ? [demo] : []), ...data.tests.filter(t => t.id !== DEMO_TEST_ID) ];
+                try { localStorage.setItem('artesolymp_public_catalog_cache', JSON.stringify(testsDatabase.filter(t => t.isPublic))); } catch (_) {}
                 applyCurrentUserUI();
                 renderTestsList();
                 renderPublicTasks();
@@ -1680,6 +1705,11 @@
                     applyCurrentUserUI();
                     if (hadToken) return refreshFromServer();
                 }
+                if (!testsDatabase.length) {
+                    const c = document.getElementById('catalog-count'); if (c) c.textContent = 'Каталог не завантажено: ' + message;
+                    const tc = document.getElementById('tasks-count'); if (tc) tc.textContent = 'Список задач не завантажено: ' + message;
+                }
+                renderTestsList(); renderPublicTasks();
                 showNotification("Не вдалося синхронізувати дані: " + message);
                 return false;
             }
@@ -1953,8 +1983,9 @@
 
                 const teacher = document.getElementById("teacher-results");
                 teacher.innerHTML = "";
-                if (data.user.role !== "Учитель") {
-                    teacher.textContent = "Перегляд результатів учасників доступний лише підтвердженому вчителю — автору відповідного тесту.";
+                const canReviewOwnedTasks = (data.created || []).some(t => t.kind === "task");
+                if (data.user.role !== "Учитель" && !canReviewOwnedTasks) {
+                    teacher.textContent = "Відповіді учасників за вашими практичними задачами з’являться тут після першого проходження.";
                 } else {
                     (data.teacherResults || []).forEach(a => {
                         const row = document.createElement("div");
@@ -1965,11 +1996,13 @@
                         label.className = "text-sm";
                         label.innerHTML = `${escapeHtml(a.testTitle)} · ${window.pfLink ? window.pfLink(a.userId, a.participantName) : escapeHtml(a.participantName)} (${escapeHtml(a.participantEmail)}) · ${a.score}/${a.maxScore} · ${escapeHtml(new Date(a.finishedAt).toLocaleString("uk-UA"))}` + (a.integrityTerminated ? " · анти-списування: 0 балів" : "");
                         summary.appendChild(label);
-                        const removeBtn = document.createElement("button");
-                        removeBtn.className = "text-xs text-red-500 font-bold";
-                        removeBtn.textContent = "Прибрати учасника";
-                        removeBtn.onclick = () => removeParticipantFromTable(a.attemptId);
-                        summary.appendChild(removeBtn);
+                        if (data.user.role === "Учитель") {
+                            const removeBtn = document.createElement("button");
+                            removeBtn.className = "text-xs text-red-500 font-bold";
+                            removeBtn.textContent = "Прибрати учасника";
+                            removeBtn.onclick = () => removeParticipantFromTable(a.attemptId);
+                            summary.appendChild(removeBtn);
+                        }
                         const detailsBtn = document.createElement("button");
                         detailsBtn.className = "text-xs theme-accent-color font-bold";
                         detailsBtn.textContent = "Відповіді / оцінювання";
@@ -2080,7 +2113,7 @@
                                     answer: response.answer || ""
                                 });
                                 scoreInput.value = String(reviewed.score);
-                                aiResult.textContent = `Автоматично розрахована AI-оцінка: ${reviewed.score} / ${reviewed.maxScore}\nНатисніть «Зберегти оцінку», щоб підтвердити її.`;
+                                aiResult.textContent = `Рекомендована оцінка ШІ: ${reviewed.score} / ${reviewed.maxScore}\n${reviewed.feedback ? 'Пояснення: ' + reviewed.feedback + '\n' : ''}Натисніть «Зберегти оцінку», щоб підтвердити її.`;
                                 aiResult.classList.remove("hidden");
                             } catch (err) { aiResult.textContent = err.message || "Не вдалося перевірити відповідь."; aiResult.classList.remove("hidden"); }
                             finally { aiBtn.disabled = false; aiBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI-перевірка (лише числова оцінка)'; }
@@ -2140,7 +2173,7 @@
             const search = (document.getElementById('catalog-search')?.value || '').trim().toLocaleLowerCase('uk-UA');
             const filter = document.getElementById('catalog-filter')?.value || 'all';
             const favorites = new Set(getFavoriteTestIds());
-            const publicOnly = testsDatabase.filter(t => t.kind!=="task" && (t.id === DEMO_TEST_ID || (API_URL && t.isPublic)));
+            const publicOnly = testsDatabase.filter(t => t.kind!=="task" && (t.id === DEMO_TEST_ID || (API_URL && (t.isPublic || t.isOwner))));
             const filtered = publicOnly.filter(test => {
                 if (filter === 'test' && test.kind === 'olympiad') return false;
                 if (filter === 'olympiad' && test.kind !== 'olympiad') return false;
@@ -2149,11 +2182,13 @@
                 return !search || haystack.includes(search);
             });
             const count = document.getElementById('catalog-count');
-            if (count) count.textContent = `Знайдено: ${filtered.length} · приватні тести в каталозі не відображаються`;
+            if (count) count.textContent = catalogInfo && filtered.length === 0
+                ? `Знайдено: 0 · у базі робіт: ${Number(catalogInfo.total)||0} · у публічному каталозі: ${Number(catalogInfo.public)||0}. Увійдіть, щоб також побачити власні приватні роботи.`
+                : `Знайдено: ${filtered.length} · показано публічні роботи та ваші приватні роботи`;
             if (!filtered.length) {
                 const empty = document.createElement('div');
                 empty.className = 'md:col-span-2 rounded-2xl border theme-border theme-bg-card p-8 text-center';
-                empty.innerHTML = '<i class="fa-solid fa-magnifying-glass text-2xl theme-accent-color"></i><p class="font-bold mt-3">Нічого не знайдено</p><p class="text-sm theme-text-secondary mt-1">Змініть пошуковий запит або фільтр. Для приватної роботи використайте код доступу.</p>';
+                empty.innerHTML = '<i class="fa-solid fa-magnifying-glass text-2xl theme-accent-color"></i><p class="font-bold mt-3">Публічних тестів та олімпіад поки не знайдено</p><p class="text-sm theme-text-secondary mt-1">Оновіть каталог або перевірте, що в роботах увімкнено публічний доступ.</p><button type="button" onclick="refreshFromServer()" class="theme-btn-primary px-4 py-2 rounded-lg text-xs font-bold mt-3">Оновити каталог</button>';
                 container.appendChild(empty);
                 return;
             }
@@ -2168,7 +2203,7 @@
                     <div class="space-y-3 min-w-0">
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">Публічна</span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${test.isPublic ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-600 border border-amber-500/30'}">${test.isPublic ? 'Публічна' : 'Моя приватна'}</span>
                                 <span class="px-2.5 py-1 rounded-lg text-xs font-bold theme-badge">${test.kind === 'olympiad' ? 'Олімпіада' : 'Тест'}</span>
                                 <span class="px-2.5 py-1 rounded-lg text-xs font-bold border theme-border">Складність: ${escapeHtml(test.difficulty || 'Середній')}</span>
                                 ${test.requiresPassword ? '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-600"><i class="fa-solid fa-lock mr-1"></i>За паролем</span>' : ''}
@@ -2198,15 +2233,17 @@
             const container=document.getElementById('tasks-grid'); if(!container) return;
             const search=(document.getElementById('tasks-search')?.value||'').trim().toLocaleLowerCase('uk-UA');
             const difficulty=document.getElementById('tasks-difficulty-filter')?.value||'all';
-            const tasks=testsDatabase.filter(t=>t.kind==='task' && t.isPublic && (!difficulty || difficulty==='all' || (t.difficulty||'Середній')===difficulty))
+            const tasks=testsDatabase.filter(t=>t.kind==='task' && (t.isPublic || t.isOwner) && (!difficulty || difficulty==='all' || (t.difficulty||'Середній')===difficulty))
                 .filter(t=>!search || [t.title,t.description,...(t.tags||[])].join(' ').toLocaleLowerCase('uk-UA').includes(search));
-            const count=document.getElementById('tasks-count'); if(count) count.textContent=`Знайдено задач: ${tasks.length} · усі задачі можна проходити повторно`;
+            const count=document.getElementById('tasks-count'); if(count) count.textContent=catalogInfo && tasks.length===0
+                ? `Знайдено задач: 0 · у базі публічних задач: ${Number(catalogInfo.publicTasks)||0} · загалом робіт: ${Number(catalogInfo.total)||0}`
+                : `Знайдено задач: ${tasks.length} · усі задачі можна проходити повторно`;
             container.innerHTML='';
-            if(!tasks.length){container.innerHTML='<div class="md:col-span-2 rounded-2xl border theme-border theme-bg-card p-8 text-center"><i class="fa-solid fa-code text-2xl theme-accent-color"></i><p class="font-bold mt-3">Поки немає задач за цим запитом</p><p class="text-sm theme-text-secondary mt-1">Створіть першу задачу або змініть фільтр.</p></div>';return;}
+            if(!tasks.length){container.innerHTML='<div class="md:col-span-2 rounded-2xl border theme-border theme-bg-card p-8 text-center"><i class="fa-solid fa-code text-2xl theme-accent-color"></i><p class="font-bold mt-3">Публічних задач поки не знайдено</p><p class="text-sm theme-text-secondary mt-1">Створіть задачу або перевірте, що для неї вибрано публічну публікацію.</p><button type="button" onclick="refreshFromServer()" class="theme-btn-primary px-4 py-2 rounded-lg text-xs font-bold mt-3">Оновити список</button></div>';return;}
             tasks.forEach(task=>{
                 const card=document.createElement('article');
                 card.className='p-4 sm:p-6 rounded-2xl theme-bg-card border theme-border shadow-md flex flex-col justify-between gap-4 min-w-0';
-                card.innerHTML=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">Практика</span><span class="px-2.5 py-1 rounded-lg text-xs font-bold border theme-border">${escapeHtml(task.difficulty||'Середній')}</span></div><h3 class="text-lg sm:text-xl font-bold break-words">${escapeHtml(task.title||'Без назви')}</h3><p class="text-sm theme-text-secondary break-words">${escapeHtml(task.description||'')}</p><div class="flex flex-wrap gap-1.5">${(task.tags||[]).map(tag=>`<span class="text-[10px] font-bold px-2 py-1 rounded-lg theme-badge">${escapeHtml(tag)}</span>`).join('')}</div>${task.ownerName?`<p class="text-xs theme-text-secondary">Автор: ${window.pfLink?window.pfLink(task.ownerId,task.ownerName):escapeHtml(task.ownerName)}</p>`:''}</div><div class="flex items-center justify-between gap-3 border-t theme-border pt-3"><span class="text-xs theme-text-secondary"><i class="fa-solid fa-rotate mr-1"></i>Без обмеження спроб</span><button onclick="startTestSession(${jsString(task.id)},false)" class="theme-btn-primary px-4 py-3 rounded-xl font-bold text-xs"><i class="fa-solid fa-play mr-1"></i>Практикуватися</button></div>`;
+                card.innerHTML=`<div class="space-y-3"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${task.isPublic?'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30':'bg-amber-500/15 text-amber-600 border border-amber-500/30'}">${task.isPublic?'Публічна задача':'Моя приватна задача'}</span><span class="px-2.5 py-1 rounded-lg text-xs font-bold border theme-border">${escapeHtml(task.difficulty||'Середній')}</span></div><h3 class="text-lg sm:text-xl font-bold break-words">${escapeHtml(task.title||'Без назви')}</h3><p class="text-sm theme-text-secondary break-words">${escapeHtml(task.description||'')}</p><div class="flex flex-wrap gap-1.5">${(task.tags||[]).map(tag=>`<span class="text-[10px] font-bold px-2 py-1 rounded-lg theme-badge">${escapeHtml(tag)}</span>`).join('')}</div>${task.ownerName?`<p class="text-xs theme-text-secondary">Автор: ${window.pfLink?window.pfLink(task.ownerId,task.ownerName):escapeHtml(task.ownerName)}</p>`:''}</div><div class="flex items-center justify-between gap-3 border-t theme-border pt-3"><span class="text-xs theme-text-secondary"><i class="fa-solid fa-rotate mr-1"></i>Без обмеження спроб</span><button onclick="startTestSession(${jsString(task.id)},false)" class="theme-btn-primary px-4 py-3 rounded-xl font-bold text-xs"><i class="fa-solid fa-play mr-1"></i>Практикуватися</button></div>`;
                 container.appendChild(card);
             });
         }
@@ -2438,7 +2475,7 @@
                 'code': 'Кодування (Програмування)',
                 'single': 'Тест (Одна правильна)',
                 'multiple': 'Тест (Декілька правильних)',
-                'text': 'Текстова відповідь (ШІ)',
+                'text': 'Текстова відповідь (оцінює ШІ, підтверджує автор/викладач)',
                 'date': 'Введення дати',
                 'matching': 'Розставити відповіді (відповідність)'
             };
@@ -2556,7 +2593,7 @@
                 const val = userAnswers[q.id] || '';
                 html += `
                     <textarea id="task-text-input-${q.id}" oninput="userAnswers[${jsString(q.id)}] = this.value; queueProgressSave(); renderPills(); renderInTestTabs();" placeholder="${activeTest.kind==='task'?'Відредагуйте або введіть текст тут…':'Введіть відповідь...'}" class="w-full h-40 p-4 rounded-2xl border theme-border theme-bg-card text-sm focus:outline-none resize-y">${escapeHtml(val)}</textarea>
-                    ${activeTest.kind==='task'?`<div class="rounded-2xl border theme-border p-4 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><p class="font-bold text-sm">Перевірка українського тексту</p><p class="text-xs theme-text-secondary">Знайду орфографічні, граматичні та пунктуаційні помилки.</p></div><button onclick="checkTaskText(${jsString(q.id)})" class="theme-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-spell-check mr-1"></i>Перевірити</button></div><div id="task-text-check-${q.id}" class="hidden text-sm space-y-2" aria-live="polite"></div></div>`:''}
+                    <div class="rounded-xl border theme-border theme-accent-bg-light p-3 text-xs theme-text-secondary"><i class="fa-solid fa-wand-magic-sparkles theme-accent-color mr-1"></i>Текстову відповідь може попередньо оцінити ШІ. Оцінка з'явиться у перевірці викладача та буде зарахована лише після його підтвердження.</div>
                 `;
             }
             else if (q.type === 'date') {
@@ -2817,26 +2854,6 @@
             } catch (err) {
                 outputEl.textContent = 'Не вдалося виконати перевірку: ' + (err.message || err);
             }
-        }
-
-        async function checkTaskText(qId) {
-            const output=document.getElementById(`task-text-check-${qId}`);
-            const text=String(userAnswers[qId]||'').trim();
-            if(!output) return;
-            if(!text){showNotification('Спочатку введіть текст для перевірки.');return;}
-            if(!window.currentAttemptId){showNotification('Відкрийте задачу з публічного списку, щоб перевірити текст.');return;}
-            output.classList.remove('hidden'); output.innerHTML='<p class="theme-text-secondary">Перевіряю текст…</p>';
-            try {
-                await apiRequest('saveProgress',{attemptId:window.currentAttemptId,answers:userAnswers});
-                const result=await apiRequest('checkTaskText',{attemptId:window.currentAttemptId,questionId:qId,text});
-                const issues=Array.isArray(result.issues)?result.issues:[];
-                output.innerHTML=`<div class="rounded-xl p-3 theme-accent-bg-light"><p class="font-bold">${escapeHtml(result.summary||'Перевірку завершено')}</p><p class="text-xs theme-text-secondary mt-1">Знайдено помилок: ${issues.length}</p></div>${issues.length?`<div class="space-y-2">${issues.map((x,i)=>`<div class="rounded-xl border theme-border p-3"><p class="text-xs font-bold">${i+1}. ${escapeHtml(x.reason||'Мовна помилка')}</p><p class="text-xs mt-1"><span class="text-red-500 line-through">${escapeHtml(x.original||'')}</span> → <span class="text-emerald-600 font-semibold">${escapeHtml(x.correction||'')}</span></p></div>`).join('')}</div>`:'<p class="text-sm font-semibold text-emerald-600">Помилок не знайдено. Чудова робота!</p>'}<details class="rounded-xl border theme-border p-3"><summary class="cursor-pointer text-xs font-bold">Показати виправлений текст</summary><pre class="mt-2 text-xs whitespace-pre-wrap break-words">${escapeHtml(result.correctedText||text)}</pre><button type="button" onclick="copyTaskCorrectedText(${jsString(result.correctedText||text)})" class="mt-2 px-3 py-2 rounded-lg border theme-border text-xs font-bold"><i class="fa-regular fa-copy mr-1"></i>Скопіювати</button></details>`;
-            } catch(err) { output.textContent='Не вдалося перевірити текст: '+(err.message||err); }
-        }
-        function copyTaskCorrectedText(value) {
-            const text=String(value||'');
-            if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(()=>showNotification('Виправлений текст скопійовано.')).catch(()=>showNotification('Не вдалося скопіювати текст.'));
-            else showNotification('Браузер не дозволив скопіювати текст.');
         }
 
         function setSingleChoice(qId, idx) {
@@ -3181,6 +3198,7 @@
         }
 
         function builderAddQuestion() {
+            if (taskBuilderMode && builderQuestions.length >= 1) { showNotification("У практичній задачі має бути лише одне питання."); return; }
             builderQuestions.push({
                 id: Date.now(),
                 tabName: builderTabs[0] || "Основний розділ",
@@ -3211,6 +3229,7 @@
         }
 
         function builderRemoveQuestion(qIndex) {
+            if (taskBuilderMode) { showNotification("У задачі потрібно залишити одне питання. Змініть його тип або вміст."); return; }
             builderQuestions.splice(qIndex, 1);
             renderBuilderQuestions();
         }
@@ -3312,12 +3331,16 @@
         }
 
         function renderBuilderQuestions() {
-            const container = document.getElementById('builder-questions-list');
-            document.getElementById('builder-q-count').innerText = builderQuestions.length;
+            const container = document.getElementById(taskBuilderMode ? 'task-questions-list' : 'builder-questions-list');
+            const countNode = document.getElementById(taskBuilderMode ? 'task-q-count' : 'builder-q-count');
+            if (!container) return;
+            if (countNode) countNode.innerText = builderQuestions.length;
             container.innerHTML = '';
 
             if (builderQuestions.length === 0) {
-                container.innerHTML = `<p class="text-xs theme-text-secondary text-center py-6">Натисніть "+ Додати питання" для створення завдання.</p>`;
+                container.innerHTML = taskBuilderMode
+                    ? `<div class="rounded-xl border theme-border p-5 text-center"><p class="text-sm font-bold">Питання ще не створено</p><button type="button" onclick="builderAddQuestion()" class="mt-3 theme-btn-primary px-4 py-2 rounded-lg text-xs font-bold">+ Створити одне питання</button></div>`
+                    : `<p class="text-xs theme-text-secondary text-center py-6">Натисніть "+ Додати питання" для створення завдання.</p>`;
                 return;
             }
 
@@ -3482,15 +3505,12 @@
 
                 card.innerHTML = `
                     <div class="flex items-center justify-between gap-3">
-                        <span class="text-xs font-bold px-2.5 py-0.5 rounded theme-badge">Питання #${idx + 1}</span>
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded theme-badge">${taskBuilderMode ? 'Єдине питання задачі' : `Питання #${idx + 1}`}</span>
                         <div class="flex items-center gap-2">
-                            <label class="text-xs font-bold theme-text-secondary">Вкладка:</label>
-                            <select onchange="builderQuestions[${idx}].tabName = this.value" class="p-1 rounded-lg border theme-border theme-bg-main text-xs font-bold">
-                                ${builderTabs.map(t => `<option value="${escapeHtml(t)}" ${q.tabName === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
-                            </select>
+                            ${taskBuilderMode ? '' : `<label class="text-xs font-bold theme-text-secondary">Вкладка:</label><select onchange="builderQuestions[${idx}].tabName = this.value" class="p-1 rounded-lg border theme-border theme-bg-main text-xs font-bold">${builderTabs.map(t => `<option value="${escapeHtml(t)}" ${q.tabName === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}</select>`}
                             <label class="text-xs font-bold theme-text-secondary ml-2">Бали:</label>
                             <input type="number" min="0" value="${q.points || 0}" oninput="builderQuestions[${idx}].points = parseInt(this.value)||0" class="w-14 p-1 rounded-lg border theme-border theme-bg-main text-xs font-bold text-center">
-                            <button onclick="builderRemoveQuestion(${idx})" class="text-red-400 hover:text-red-600 ml-2"><i class="fa-solid fa-trash"></i></button>
+                            ${taskBuilderMode ? '' : `<button onclick="builderRemoveQuestion(${idx})" class="text-red-400 hover:text-red-600 ml-2"><i class="fa-solid fa-trash"></i></button>`}
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3499,11 +3519,11 @@
                         </div>
                         <div>
                             <select onchange="changeQuestionType(${idx}, this.value)" class="w-full p-2.5 rounded-xl border theme-border theme-bg-main text-xs font-semibold focus:outline-none">
-                                <option value="info" ${q.type === 'info' ? 'selected' : ''}>0. Інфо-блок (0 б.)</option>
+                                ${taskBuilderMode ? '' : `<option value="info" ${q.type === 'info' ? 'selected' : ''}>0. Інфо-блок (0 б.)</option>`}
                                 <option value="code" ${q.type === 'code' ? 'selected' : ''}>1. Кодування</option>
                                 <option value="single" ${q.type === 'single' ? 'selected' : ''}>2. Одна правильна</option>
                                 <option value="multiple" ${q.type === 'multiple' ? 'selected' : ''}>3. Декілька правильних</option>
-                                <option value="text" ${q.type === 'text' ? 'selected' : ''}>4. Текстова відповідь (оцінює вчитель)</option>
+                                <option value="text" ${q.type === 'text' ? 'selected' : ''}>4. Текстова відповідь (оцінює ШІ, підтверджує автор/викладач)</option>
                                 <option value="date" ${q.type === 'date' ? 'selected' : ''}>5. Введення дати</option>
                                 <option value="matching" ${q.type === 'matching' ? 'selected' : ''}>6. Розставити відповіді (відповідність)</option>
                             </select>
@@ -3721,103 +3741,218 @@
         });
 
         let taskEditingId = null;
+        function defaultTaskQuestion() {
+            return {
+                id: Date.now(), tabName: "Завдання", title: "Нове питання", description: "",
+                imageUrl: "", type: "single", points: 10, options: ["Варіант 1", "Варіант 2"],
+                matchItems: ["Пункт 1", "Пункт 2"], correct: 0, allowedLangs: ALL_CODE_LANGS,
+                correctDate: "", referenceCode: "", inputFormat: "i<0 100> i<0 100>\ni<0 200>",
+                inputKind: "numbers", inputOptions: {}, inputOptionsText: "{}", testInputs: [],
+                testInputsText: "", codeScoreMode: "partial", hiddenTestCount: 20, maxChecks: 0,
+                memoryLimitMb: 156, timeLimitMs: 3000, aiPrompt: ""
+            };
+        }
         function showTaskCreator() {
-            if(!requireLogin()) return;
-            taskEditingId=null;
-            document.getElementById('task-builder-title').textContent='Конструктор задач';
-            document.getElementById('task-publish-btn').innerHTML='<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Опублікувати задачу';
-            document.getElementById('task-title').value='';
-            document.getElementById('task-description').value='';
-            document.getElementById('task-tags').value='';
-            document.getElementById('task-difficulty').value='Середній';document.getElementById('task-difficulty').dataset.userSelected='0';
-            document.getElementById('task-visibility').value='public';
-            document.getElementById('task-json-editor').value=JSON.stringify({type:'code',title:'Сума двох чисел',description:'Зчитайте два цілих числа та виведіть їхню суму.',points:100,referenceCode:'a, b = map(int, input().split())\nprint(a + b)',inputFormat:'i<-100000 100000> i<-100000 100000>\ni<-200000 200000>',inputKind:'numbers',inputOptions:{},codeScoreMode:'partial',hiddenTestCount:20,maxChecks:0,memoryLimitMb:156,timeLimitMs:3000,testInputs:[]},null,2);
-            document.getElementById('task-json-status').textContent='Рівно одне завдання. Запуски та повторні спроби не обмежені.';
+            if (!requireLogin()) return;
+            taskEditingId = null;
+            taskBuilderMode = true;
+            document.getElementById('task-builder-title').textContent = 'Конструктор задач';
+            document.getElementById('task-publish-btn').innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Опублікувати задачу';
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-description').value = '';
+            document.getElementById('task-tags').value = '';
+            document.getElementById('task-difficulty').value = 'Середній';
+            document.getElementById('task-visibility').value = 'public';
+            builderTabs = ['Завдання'];
+            builderQuestions = [defaultTaskQuestion()];
+            renderBuilderQuestions();
             document.getElementById('modal-task-builder').classList.remove('hidden');
         }
-        function hideTaskCreator(){document.getElementById('modal-task-builder').classList.add('hidden');taskEditingId=null;}
-        function setTaskPreset(kind){
-            const isPython=kind==='python';
-            document.getElementById('task-title').value=isPython?'Сума двох чисел':'Відредагуйте текст українською';
-            document.getElementById('task-description').value=isPython?'Зчитайте два цілі числа через пробіл та виведіть їхню суму.':'Виправте орфографічні, граматичні й пунктуаційні помилки в наведеному тексті. Після редагування натисніть «Перевірити». '; 
-            document.getElementById('task-tags').value=isPython?'Програмування, Python, Алгоритми':'Українська мова, Правопис, Редагування тексту';
-            document.getElementById('task-json-editor').value=JSON.stringify(isPython?{type:'code',title:'Сума двох чисел',description:'Зчитайте два цілі числа через пробіл і виведіть їх суму.',points:100,referenceCode:'a, b = map(int, input().split())\nprint(a + b)',inputFormat:'i<-100000 100000> i<-100000 100000>\ni<-200000 200000>',inputKind:'numbers',inputOptions:{},codeScoreMode:'partial',hiddenTestCount:20,maxChecks:0,memoryLimitMb:156,timeLimitMs:3000,testInputs:[]}:{type:'text',title:'Відредагуйте текст',description:'Перепишіть текст, виправивши мовні помилки. Потім натисніть «Перевірити».',points:0,aiPrompt:'Перевір українську орфографію, граматику та пунктуацію.'},null,2);
-            validateTaskJson();
+        function hideTaskCreator() {
+            document.getElementById('modal-task-builder').classList.add('hidden');
+            taskBuilderMode = false;
+            taskEditingId = null;
         }
-        function parseTaskQuestionJson(){
-            const raw=JSON.parse(document.getElementById('task-json-editor').value||'{}');
-            if(!raw||typeof raw!=='object'||Array.isArray(raw)) throw new Error('JSON має бути об’єктом.');
-            let q=raw.question;
-            if(!q && Array.isArray(raw.questions)){if(raw.questions.length!==1)throw new Error('У задачі дозволено рівно одне питання.');q=raw.questions[0];}
-            if(!q && raw.type) q=raw;
-            if(!q||typeof q!=='object'||Array.isArray(q)) throw new Error('Додайте об’єкт question або одне питання в questions.');
-            const allowed=['code','text','single','multiple','matching','date'];
-            if(!allowed.includes(String(q.type||''))) throw new Error('Тип задачі має бути code, text, single, multiple, matching або date.');
-            return {root:raw,question:{...q}};
+        function showTaskJsonImport() {
+            const modal = document.getElementById('modal-task-json-import');
+            const input = document.getElementById('task-json-import');
+            const status = document.getElementById('task-json-import-status');
+            if (input) input.value = '';
+            if (status) status.textContent = '';
+            if (modal) modal.classList.remove('hidden');
         }
-        function validateTaskJson(){
-            const status=document.getElementById('task-json-status');
-            try{const p=parseTaskQuestionJson();if(!String(document.getElementById('task-title').value||p.root.title||p.question.title||'').trim())throw new Error('Вкажіть назву задачі.');
-                status.textContent=`JSON коректний · тип: ${p.question.type} · одне завдання`;status.className='text-xs text-emerald-600';return true;
-            }catch(e){status.textContent='Помилка: '+e.message;status.className='text-xs text-red-500';return false;}
+        function hideTaskJsonImport() {
+            const modal = document.getElementById('modal-task-json-import');
+            if (modal) modal.classList.add('hidden');
         }
-        async function publishTaskFromJson(){
-            if(!requireLogin())return;
-            const button=document.getElementById('task-publish-btn');
-            try{
-                const parsed=parseTaskQuestionJson(),root=parsed.root,q=parsed.question;
-                const title=String(document.getElementById('task-title').value||root.title||q.title||'').trim();
-                const description=String(document.getElementById('task-description').value||root.description||q.description||'').trim();
-                const tagInput=document.getElementById('task-tags').value.trim();
-                const tags=tagInput?tagInput.split(/[;,]/).map(x=>x.trim()).filter(Boolean):(Array.isArray(root.tags)?root.tags:[]);
-                const difficulty=document.getElementById('task-difficulty').dataset.userSelected==='1' ? document.getElementById('task-difficulty').value : (root.difficulty || document.getElementById('task-difficulty').value || 'Середній');
-                if(!title)throw new Error('Вкажіть назву задачі.');
-                if(!tags.length)throw new Error('Додайте хоча б один тег.');
-                if(!q.title)q.title=title;
-                if(!q.description && description)q.description=description;
-                q.tabName='Завдання';
-                if(q.type==='code'){
-                    q.allowedLangs=Array.isArray(q.allowedLangs)&&q.allowedLangs.length?q.allowedLangs:['python'];
-                    q.maxChecks=0;
-                    q.hiddenTestCount=Math.max(1,Math.min(100,Number(q.hiddenTestCount)||20));
+        function importTaskJsonIntoBuilder() {
+            const status = document.getElementById('task-json-import-status');
+            try {
+                const raw = JSON.parse(document.getElementById('task-json-import').value || '{}');
+                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Кореневий JSON має бути об’єктом.');
+                let q = raw.question;
+                if (!q && Array.isArray(raw.questions)) {
+                    if (raw.questions.length !== 1) throw new Error('У практичній задачі дозволено рівно одне питання.');
+                    q = raw.questions[0];
                 }
-                const payload={title,description,kind:'task',difficulty,tags,isPublic:document.getElementById('task-visibility').value==='public',
-                    allowRepeat:true,deadline:'2099-12-31T23:59:59.000Z',code:'',password:'',antiCheat:{enabled:false},tabs:['Завдання'],questions:[q]};
-                button.disabled=true;button.classList.add('opacity-60');
-                const result=await apiRequest(taskEditingId?'updateTest':'createTest',taskEditingId?{testId:taskEditingId,test:payload}:{test:payload});
-                hideTaskCreator();
-                showNotification(result.updated?'Зміни задачі збережено.':'Задачу опубліковано.');
-                await refreshFromServer();
-                if(!payload.isPublic) showNotification('Приватну задачу збережено у вашому профілі.');
-            }catch(err){showNotification(err.message||'Не вдалося зберегти задачу.');}
-            finally{button.disabled=false;button.classList.remove('opacity-60');}
+                if (!q && raw.type) q = raw;
+                if (!q || typeof q !== 'object' || Array.isArray(q)) throw new Error('Додайте об’єкт question або саме питання у корінь JSON.');
+                const allowed = ['code', 'single', 'multiple', 'text', 'date', 'matching'];
+                if (!allowed.includes(String(q.type || ''))) throw new Error('Непідтримуваний тип. Дозволено: code, single, multiple, text, date, matching.');
+                const taskTitle = String(raw.title || q.title || '').trim();
+                if (raw.title) document.getElementById('task-title').value = String(raw.title);
+                if (raw.description !== undefined) document.getElementById('task-description').value = String(raw.description || '');
+                if (Array.isArray(raw.tags)) document.getElementById('task-tags').value = raw.tags.join(', ');
+                if (raw.difficulty) {
+                    const options = Array.from(document.getElementById('task-difficulty').options).map(x => x.value);
+                    if (options.includes(String(raw.difficulty))) document.getElementById('task-difficulty').value = String(raw.difficulty);
+                }
+                if (raw.isPublic !== undefined) document.getElementById('task-visibility').value = raw.isPublic ? 'public' : 'private';
+                else if (raw.visibility) document.getElementById('task-visibility').value = String(raw.visibility) === 'public' ? 'public' : 'private';
+                const next = {...defaultTaskQuestion(), ...q, id: Date.now(), tabName: 'Завдання'};
+                if (!next.title) next.title = taskTitle || 'Нове питання';
+                if (next.type === 'code') {
+                    next.allowedLangs = Array.isArray(next.allowedLangs) && next.allowedLangs.length ? next.allowedLangs : ALL_CODE_LANGS;
+                    next.inputOptionsText = JSON.stringify(next.inputOptions || {}, null, 2);
+                    next.testInputsText = (Array.isArray(next.testInputs) ? next.testInputs : []).join('\n---\n');
+                }
+                if (next.type === 'multiple' && !Array.isArray(next.correct)) next.correct = [Number(next.correct) || 0];
+                if (next.type === 'matching') {
+                    next.matchItems = Array.isArray(next.matchItems) ? next.matchItems : [];
+                    next.options = Array.isArray(next.options) ? next.options : [];
+                    next.correct = Array.isArray(next.correct) ? next.correct : next.matchItems.map(() => 0);
+                }
+                builderQuestions = [next];
+                builderTabs = ['Завдання'];
+                renderBuilderQuestions();
+                hideTaskJsonImport();
+                showNotification('JSON імпортовано. Тепер можна редагувати задачу у візуальному конструкторі.');
+            } catch (err) {
+                if (status) status.textContent = 'Помилка: ' + (err.message || err);
+            }
         }
-        async function editOwnTask(taskId){
-            if(!requireLogin())return;
-            try{
-                const data=await apiRequest('getTestForEdit',{testId:taskId}),t=data.test;
-                if(t.kind!=='task')throw new Error('Це не практична задача.');
-                taskEditingId=t.id;
-                document.getElementById('task-builder-title').textContent='Редагування задачі';
-                document.getElementById('task-publish-btn').innerHTML='<i class="fa-solid fa-floppy-disk mr-2"></i>Зберегти задачу';
-                document.getElementById('task-title').value=t.title||'';
-                document.getElementById('task-description').value=t.description||'';
-                document.getElementById('task-tags').value=(t.tags||[]).join(', ');
-                document.getElementById('task-difficulty').value=t.difficulty||'Середній';document.getElementById('task-difficulty').dataset.userSelected='0';
-                document.getElementById('task-visibility').value=t.isPublic?'public':'private';
-                const q=(t.questions||[])[0]||{}; delete q.id;
-                document.getElementById('task-json-editor').value=JSON.stringify(q,null,2);
+        function taskQuestionForExport() {
+            const q = builderQuestions[0] ? {...builderQuestions[0]} : defaultTaskQuestion();
+            delete q.id; delete q.tabName; delete q.inputOptionsText; delete q.testInputsText; delete q.manualTestInput;
+            if (q.type === 'code') {
+                try { q.inputOptions = JSON.parse(String(builderQuestions[0].inputOptionsText ?? JSON.stringify(q.inputOptions || {})) || '{}'); }
+                catch (_) { throw new Error('Поле конкретних строк у питанні має містити коректний JSON.'); }
+                const rawTests = String(builderQuestions[0].testInputsText ?? (q.testInputs || []).join('\n---\n'));
+                q.testInputs = rawTests.split(/\r?\n---\r?\n/).map(x => x.trim()).filter(Boolean);
+            }
+            return q;
+        }
+        function exportTaskBuilderJson() {
+            try {
+                const q = taskQuestionForExport();
+                const data = {
+                    kind: 'task', title: document.getElementById('task-title').value.trim(),
+                    description: document.getElementById('task-description').value.trim(),
+                    tags: document.getElementById('task-tags').value.split(/[;,]/).map(x => x.trim()).filter(Boolean),
+                    difficulty: document.getElementById('task-difficulty').value,
+                    isPublic: document.getElementById('task-visibility').value === 'public',
+                    question: q
+                };
+                const safeFileName = String(data.title || 'task').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60) || 'task';
+                const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob); link.download = safeFileName + '.json';
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+            } catch (err) { showNotification(err.message || 'Не вдалося підготувати JSON.'); }
+        }
+        function previewTaskFromBuilder() {
+            try {
+                if (builderQuestions.length !== 1) throw new Error('Практична задача має містити рівно одне питання.');
+                const title = document.getElementById('task-title').value.trim() || 'Попередній перегляд задачі';
+                const q = taskQuestionForExport();
+                q.id = q.id || 'task-preview-question';
+                q.tabName = 'Завдання';
+                hideTaskCreator();
+                startTestSession({
+                    id: 'preview-task-' + Date.now(), kind: 'task', title: '[Прев’ю] ' + title,
+                    description: document.getElementById('task-description').value.trim(),
+                    deadline: '2099-12-31T23:59:59.000Z', isPublic: true, allowRepeat: true,
+                    tabs: ['Завдання'], questions: [q]
+                }, true);
+            } catch (err) { showNotification(err.message || 'Не вдалося відкрити попередній перегляд.'); }
+        }
+        async function publishTaskFromBuilder() {
+            if (!requireLogin()) return;
+            if (!API_URL) { showNotification('Публікація недоступна: налаштуйте Google Apps Script API.'); return; }
+            const button = document.getElementById('task-publish-btn');
+            try {
+                const title = String(document.getElementById('task-title').value || '').trim();
+                const description = String(document.getElementById('task-description').value || '').trim();
+                const tags = document.getElementById('task-tags').value.split(/[;,]/).map(x => x.trim()).filter(Boolean);
+                if (!title) throw new Error('Вкажіть назву задачі.');
+                if (!tags.length) throw new Error('Додайте хоча б один тег.');
+                if (builderQuestions.length !== 1) throw new Error('Практична задача має містити рівно одне питання.');
+                const source = builderQuestions[0];
+                const q = {...source, tabName: 'Завдання'};
+                if (!String(q.title || '').trim()) q.title = title;
+                if (q.type === 'code') {
+                    const opts = String(source.inputOptionsText !== undefined ? source.inputOptionsText : JSON.stringify(q.inputOptions || {})).trim() || '{}';
+                    q.inputOptions = JSON.parse(opts);
+                    if (!q.inputOptions || typeof q.inputOptions !== 'object' || Array.isArray(q.inputOptions)) throw new Error('Параметри конкретних строк мають бути JSON-об’єктом.');
+                    const testsText = String(source.testInputsText !== undefined ? source.testInputsText : (q.testInputs || []).join('\n---\n'));
+                    q.testInputs = testsText.split(/\r?\n---\r?\n/).map(x => x.trim()).filter(Boolean);
+                    if (q.testInputs.length > (Number(q.hiddenTestCount) || 100)) throw new Error('Кількість ручних тестів більша за кількість прихованих тестів.');
+                    if (q.referenceCode && q.codeScoreMode !== 'manual' && !String(q.inputFormat || '').trim() && q.testInputs.length < (Number(q.hiddenTestCount) || 100)) throw new Error('Додайте формат входу або заповніть усі приховані тестові набори.');
+                    q.allowedLangs = ALL_CODE_LANGS;
+                }
+                delete q.id; delete q.inputOptionsText; delete q.testInputsText; delete q.manualTestInput;
+                const payload = {
+                    title, description, kind: 'task', difficulty: document.getElementById('task-difficulty').value,
+                    tags, isPublic: document.getElementById('task-visibility').value === 'public',
+                    allowRepeat: true, deadline: '2099-12-31T23:59:59.000Z', code: '', password: '',
+                    antiCheat: {enabled: false}, tabs: ['Завдання'], questions: [q]
+                };
+                button.disabled = true; button.classList.add('opacity-60');
+                const result = await apiRequest(taskEditingId ? 'updateTest' : 'createTest', taskEditingId ? {testId: taskEditingId, test: payload} : {test: payload});
+                hideTaskCreator();
+                showNotification(result.updated ? 'Зміни задачі збережено.' : 'Задачу опубліковано.');
+                await refreshFromServer();
+                if (!payload.isPublic) showNotification('Приватну задачу збережено у вашому профілі.');
+            } catch (err) { showNotification(err.message || 'Не вдалося зберегти задачу.'); }
+            finally { button.disabled = false; button.classList.remove('opacity-60'); }
+        }
+        async function editOwnTask(taskId) {
+            if (!requireLogin()) return;
+            try {
+                const data = await apiRequest('getTestForEdit', {testId: taskId}), t = data.test;
+                if (t.kind !== 'task') throw new Error('Це не практична задача.');
+                taskBuilderMode = true;
+                taskEditingId = t.id;
+                document.getElementById('task-builder-title').textContent = 'Редагування задачі';
+                document.getElementById('task-publish-btn').innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i>Зберегти задачу';
+                document.getElementById('task-title').value = t.title || '';
+                document.getElementById('task-description').value = t.description || '';
+                document.getElementById('task-tags').value = (t.tags || []).join(', ');
+                document.getElementById('task-difficulty').value = t.difficulty || 'Середній';
+                document.getElementById('task-visibility').value = t.isPublic ? 'public' : 'private';
+                const loaded = (t.questions || [])[0] || {};
+                const next = {...defaultTaskQuestion(), ...loaded, id: Date.now(), tabName: 'Завдання'};
+                if (!['code', 'single', 'multiple', 'text', 'date', 'matching'].includes(String(next.type || ''))) next.type = 'single';
+                if (next.type === 'code') {
+                    next.inputOptionsText = JSON.stringify(next.inputOptions || {}, null, 2);
+                    next.testInputsText = (next.testInputs || []).join('\n---\n');
+                }
+                builderTabs = ['Завдання'];
+                builderQuestions = [next];
+                renderBuilderQuestions();
                 document.getElementById('modal-task-builder').classList.remove('hidden');
-            }catch(e){showNotification(e.message||'Не вдалося відкрити задачу.');}
+            } catch (err) { showNotification(err.message || 'Не вдалося відкрити задачу.'); }
         }
         window.showTaskCreator=showTaskCreator;
         window.hideTaskCreator=hideTaskCreator;
-        window.setTaskPreset=setTaskPreset;
-        window.validateTaskJson=validateTaskJson;
-        window.publishTaskFromJson=publishTaskFromJson;
+        window.showTaskJsonImport=showTaskJsonImport;
+        window.hideTaskJsonImport=hideTaskJsonImport;
+        window.importTaskJsonIntoBuilder=importTaskJsonIntoBuilder;
+        window.exportTaskBuilderJson=exportTaskBuilderJson;
+        window.previewTaskFromBuilder=previewTaskFromBuilder;
+        window.publishTaskFromBuilder=publishTaskFromBuilder;
         window.editOwnTask=editOwnTask;
-        window.checkTaskText=checkTaskText;
-        window.copyTaskCorrectedText=copyTaskCorrectedText;
         window.retryCurrentTask=retryCurrentTask;
 
         window.onload = function() {
