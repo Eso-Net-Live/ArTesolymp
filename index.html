@@ -5285,7 +5285,7 @@
         (c.communities || []).forEach(x => opts.push({ value:"community::"+x.communityId, label:(x.kind==="channel"?"📣 Канал · ":"👥 Група · ")+x.name }));
         (cl.classes || []).forEach(x => opts.push({ value:"class::"+x.classId, label:"🏫 Клас · "+x.name }));
         body().innerHTML = `<div class="space-y-3">
-          <div class="rounded-2xl border theme-border p-3 space-y-2"><div class="text-lg font-black">📹 ArTesolymp Meet</div><p class="text-xs theme-text-secondary">Відео та аудіо, демонстрація екрана, список учасників, налаштування пристроїв, керування доступом і персональний інтерфейс.</p>
+          <div class="rounded-2xl border theme-border p-3 space-y-2"><div class="text-lg font-black">📹 ArTesolymp Meet</div><p class="text-xs theme-text-secondary">Відео та аудіо, демонстрація екрана, список учасників, налаштування пристроїв, керування доступом і персональний інтерфейс. Ви можете використовувати <a href="https://eso-net-live.github.io/ArTesolymp/Meet.html" target="_blank" rel="noopener noreferrer">ArTesolymp Meet</a>, якщо вам непотрібно інші функції ArTesolymp</p>
             <label class="block text-xs font-bold">Де створити зустріч<select id="meet-target" class="${inp} mt-1">${opts.map(x=>`<option value="${esc(x.value)}">${esc(x.label)}</option>`).join("")}</select></label>
             <input id="meet-title" class="${inp}" maxlength="100" placeholder="Назва зустрічі (необов'язково)">
             <button id="meet-create" class="${btn} theme-btn-primary" ${opts.length?"":"disabled"}>＋ Створити та підключитися</button>
