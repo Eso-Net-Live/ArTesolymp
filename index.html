@@ -1209,7 +1209,7 @@
          * Інтеграція Google Apps Script:
          * Після оновлення серверного коду опублікуйте нову версію Web App.
          */
-        const API_URL = "https://script.google.com/macros/s/AKfycbyWKN8Vc8bJlv2BP6ls_oMEuw-j73N574JgVykXape66nHm3hOR0YK90mBIdF149Ykr/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbzXI8S9Yz9CuuTsGFGzZ1tc2SmNMoy7oX9UeQsDt-eGUEVxTeINlNJ_NdB2zO14rJyC/exec";
         const DEMO_TEST_ID = "demo-olympiad-tabs";
         let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
         let currentTheme = 'light-blue';
@@ -2255,6 +2255,7 @@
                     v = v.split(/\r?\n|\s*\|\s*/).map(x => x.trim()).filter(Boolean);
                 }
             }
+            if (!Array.isArray(v) && v && typeof v === 'object') v = Object.keys(v).sort().map(k => v[k]);
             if (!Array.isArray(v) && Array.isArray(fallbackValue)) v = fallbackValue;
             if (!Array.isArray(v)) return [];
             return v.map(x => {
@@ -2268,20 +2269,20 @@
             const rawType = String(q.type ?? q.questionType ?? q.answerType ?? q.format ?? '').trim().toLowerCase();
             const typeKey = rawType.replace(/[\s_-]+/g, '');
             const aliases = {
-                info:'info', information:'info', infoblock:'info',
-                code:'code', coding:'code', programming:'code', program:'code', koduvannia:'code', 'кодування':'code',
+                info:'info', information:'info', infoblock:'info', 'інформаційнийблок':'info',
+                code:'code', coding:'code', programming:'code', program:'code', 'кодування':'code',
                 single:'single', singlechoice:'single', singleanswer:'single', onecorrect:'single', radio:'single', 'однаправильна':'single',
                 multiple:'multiple', multiplechoice:'multiple', multi:'multiple', multiselect:'multiple', checkbox:'multiple', 'декількаправильних':'multiple',
-                text:'text', textanswer:'text', freetext:'text', written:'text', essay:'text', shortanswer:'text', 'текстовавідповідь':'text',
+                text:'text', textanswer:'text', freetext:'text', written:'text', essay:'text', shortanswer:'text', textarea:'text', 'текстовавідповідь':'text',
                 date:'date', dateinput:'date', 'введеннядати':'date',
                 matching:'matching', match:'matching', correspondence:'matching', pairmatching:'matching', 'розставитивідповіді':'matching'
             };
             let type = aliases[typeKey] || '';
-            const optionSource = [q.options, q.optionsJson, q.answerOptions, q.answers, q.choices, q.variants, q.optionsList]
-                .find(v => Array.isArray(v) ? v.length > 0 : (typeof v === 'string' && v.trim()));
+            const optionsSource = [q.options, q.optionsJson, q.answerOptions, q.answers, q.choices, q.variants, q.optionsList]
+                .find(v => Array.isArray(v) ? v.length > 0 : (v && typeof v === 'object') || (typeof v === 'string' && v.trim()));
             const matchSource = [q.matchItems, q.matchItemsJson, q.leftItems, q.itemsToMatch]
-                .find(v => Array.isArray(v) ? v.length > 0 : (typeof v === 'string' && v.trim()));
-            const options = parseQuestionDisplayList(optionSource, []);
+                .find(v => Array.isArray(v) ? v.length > 0 : (v && typeof v === 'object') || (typeof v === 'string' && v.trim()));
+            const options = parseQuestionDisplayList(optionsSource, []);
             const matchItems = parseQuestionDisplayList(matchSource, []);
             if (!type) {
                 if (matchItems.length) type = 'matching';
@@ -2289,29 +2290,23 @@
                 else if (options.length) type = 'single';
                 else type = 'text';
             }
-            // Old/legacy records occasionally contain a choice type but store choices
-            // under an alternate property. If still empty, make the question answerable
-            // instead of rendering an empty card.
             if ((type === 'single' || type === 'multiple') && !options.length) type = 'text';
             if (type === 'matching' && (!matchItems.length || options.length < 1)) type = 'text';
             const titleValue = q.title ?? q.questionTitle ?? q.question ?? q.prompt ?? q.name ?? q.statement ?? '';
-            const descriptionValue = q.description || q.body || q.content || q.text || '';
-            const title = String(titleValue || (descriptionValue ? 'Завдання' : `Питання ${index + 1}`));
+            const descriptionValue = q.description ?? q.body ?? q.content ?? q.text ?? q.taskText ?? '';
             return {
                 ...q,
                 id: q.id === undefined || q.id === null || q.id === '' ? `question_${index + 1}` : q.id,
-                title,
+                title: String(titleValue || (descriptionValue ? 'Завдання' : `Питання ${index + 1}`)),
                 description: String(descriptionValue || ''),
                 imageUrl: String(q.imageUrl ?? q.image ?? ''),
-                type,
-                options,
-                matchItems,
+                type, options, matchItems,
                 tabName: testKind === 'task' ? 'Завдання' : String(q.tabName ?? q.tab ?? 'Основний розділ'),
-                points: Number(q.points ?? q.maxScore ?? 0) || 0
+                points: Number(q.points ?? q.maxScore ?? q.score ?? 0) || 0
             };
         }
 
-async function startTestSession(testId, isPreview = false, testPassword = "") {
+        async function startTestSession(testId, isPreview = false, testPassword = "") {
             let restoredAnswers = {};
             let restoredAntiCheatWarnings = 0;
             let test = null;
@@ -2319,9 +2314,9 @@ async function startTestSession(testId, isPreview = false, testPassword = "") {
                 test = testId;
             } else {
                 const requested = (testId && typeof testId === "object")
-                    ? testId : (testsDatabase.find(t => t.id === testId) ||
+                    ? testId : (testsDatabase.find(t => String(t.id) === String(testId)) ||
                         (String(testId) === String(pendingPasswordTestId) ? {id:String(testId),title:document.getElementById('test-password-title').textContent} : null));
-                if (!requested) { showNotification("Тест не знайдено. Оновіть каталог."); return false; }
+                if (!requested) { showNotification("Роботу не знайдено. Оновіть каталог."); return false; }
                 if (requested.id === DEMO_TEST_ID && requested.kind === "olympiad") {
                     test = requested;
                 } else {
@@ -2338,14 +2333,13 @@ async function startTestSession(testId, isPreview = false, testPassword = "") {
                             setTimeout(() => document.getElementById('test-password-input').focus(), 40);
                             return false;
                         }
-                        if (!started.test || !Array.isArray(started.test.questions)) throw new Error("Сервер не повернув питання. Оновіть розгортання Apps Script.");
+                        if (!started.test || !Array.isArray(started.test.questions)) {
+                            throw new Error("Сервер не повернув питання. Перевірте, що Apps Script розгорнуто з останньою версією script.gs.");
+                        }
                         window.currentAttemptId = started.attemptId;
                         restoredAnswers = started.answers && typeof started.answers === "object" ? started.answers : {};
                         restoredAntiCheatWarnings = Number(started.antiCheatWarnings) || 0;
                         test = started.test;
-                        if (started.resumed) showNotification(started.expired
-                            ? "Дедлайн уже минув. Збережені відповіді зараз будуть автоматично оцінені."
-                            : "Відновлено незавершене проходження зі збереженими відповідями.");
                     } catch (err) {
                         const message = err.message || "Не вдалося розпочати проходження.";
                         if (testPassword && !document.getElementById('modal-test-password').classList.contains('hidden')) {
@@ -2362,41 +2356,50 @@ async function startTestSession(testId, isPreview = false, testPassword = "") {
                 showNotification("Сервер не передав список питань для цієї роботи.");
                 return false;
             }
-            test.kind = String(test.kind || "test").toLowerCase();
+            test.kind = String(test.kind || "test").trim().toLowerCase();
             test.questions = test.questions
                 .filter(q => q && typeof q === "object" && !Array.isArray(q))
                 .map((q, i) => normalizeAttemptQuestion(q, i, test.kind));
             if (!test.questions.length) {
-                showNotification("У цій роботі немає збережених питань. Перевірте конструктор та аркуш Questions.");
+                showNotification("У цій роботі немає завантажених питань. Перевірте, чи збережені рядки в аркуші Questions.");
                 return false;
             }
-            // Rebuild tabs from normalized question data. A stale tab label must not
-            // hide the only question, especially in one-question practice tasks.
-            const questionTabs = [...new Set(test.questions.map(q => q.tabName))];
-            test.tabs = test.kind === "task" ? ["Завдання"] : (questionTabs.length ? questionTabs : ["Основний розділ"]);
+
+            // Rebuild sections from the actual questions; never let stale tabs or an old index
+            // point beyond the available question array.
             currentQuestionIndex = 0;
+            const actualTabs = [...new Set(test.questions.map(q => String(q.tabName || (test.kind === 'task' ? 'Завдання' : 'Основний розділ'))))];
+            test.tabs = test.kind === 'task' ? ['Завдання'] : (actualTabs.length ? actualTabs : ['Основний розділ']);
+            test.questions = test.questions.map(q => ({...q, tabName: test.kind === 'task' ? 'Завдання' : String(q.tabName || test.tabs[0])}));
 
             activeTest = test;
             window.activeTest = activeTest;
-            userAnswers = restoredAnswers; window.bestCode = {}; window.flagged = new Set();
+            userAnswers = restoredAnswers || {};
+            window.bestCode = {};
+            window.flagged = new Set();
             isPreviewSession = isPreview;
             window.isPreviewSession = isPreviewSession;
-            activeTabName = test.tabs[0] || (test.kind === "task" ? "Завдання" : "Основний розділ");
+            activeTabName = test.tabs[0];
 
-            document.getElementById('active-test-title').querySelector('span').innerText = test.title || "Без назви";
-            document.getElementById('total-q-count').innerText = test.questions.length;
-            const isPracticeTask=test.kind==='task';
-            const topHint=document.querySelector('#section-test .test-topbar p');
-            if(topHint) topHint.textContent=isPracticeTask?'Одна практична задача · можна повторювати без обмежень':`Питання ${currentQuestionIndex+1} з ${test.questions.length}`;
-            document.getElementById('btn-finish').innerHTML=isPracticeTask?'<i class="fa-solid fa-check"></i> Завершити практику':'<i class="fa-solid fa-check-double"></i> Завершити олімпіаду';
-            document.getElementById('preview-mode-badge').classList.toggle('hidden', !isPreview);
-            document.getElementById('live-mode-badge').classList.toggle('hidden', isPreview);
+            const titleNode = document.getElementById('active-test-title')?.querySelector('span');
+            if (titleNode) titleNode.innerText = test.title || "Без назви";
+            const totalNode = document.getElementById('total-q-count');
+            if (totalNode) totalNode.innerText = test.questions.length;
+            const isPracticeTask = test.kind === 'task';
+            const topHint = document.querySelector('#section-test .test-topbar p');
+            if (topHint) topHint.textContent = isPracticeTask ? 'Одна практична задача · можна повторювати без обмежень' : `Питання 1 з ${test.questions.length}`;
+            const finishBtn = document.getElementById('btn-finish');
+            if (finishBtn) finishBtn.innerHTML = isPracticeTask ? '<i class="fa-solid fa-check"></i> Завершити практику' : '<i class="fa-solid fa-check-double"></i> Завершити роботу';
+            document.getElementById('preview-mode-badge')?.classList.toggle('hidden', !isPreview);
+            document.getElementById('live-mode-badge')?.classList.toggle('hidden', isPreview);
+
             showSection('test');
             if (!isPracticeTask && window.__startAntiCheat) window.__startAntiCheat(restoredAntiCheatWarnings);
             else if (window.__stopAntiCheat) window.__stopAntiCheat();
             startLiveTimer();
             renderInTestTabs();
-            selectInTestTab(activeTabName);
+            renderPills();
+            renderQuestion();
             return true;
         }
 
@@ -2495,30 +2498,28 @@ async function startTestSession(testId, isPreview = false, testPassword = "") {
             });
         }
 
-function selectInTestTab(tabName) {
+        function selectInTestTab(tabName) {
             if (!activeTest || !Array.isArray(activeTest.questions) || !activeTest.questions.length) {
+                currentQuestionIndex = 0;
                 renderQuestion();
                 return;
             }
-            activeTabName = String(tabName || (activeTest.tabs && activeTest.tabs[0]) || "Основний розділ");
-            renderInTestTabs();
-
+            activeTabName = String(tabName || (activeTest.tabs && activeTest.tabs[0]) || (activeTest.kind === 'task' ? 'Завдання' : 'Основний розділ'));
             const tabQuestions = getTabQuestions();
             const firstQuestion = tabQuestions[0] || activeTest.questions[0];
             const firstGlobalIdx = activeTest.questions.indexOf(firstQuestion);
             currentQuestionIndex = firstGlobalIdx >= 0 ? firstGlobalIdx : 0;
-
+            renderInTestTabs();
             renderPills();
             renderQuestion();
         }
 
-function getTabQuestions() {
+        function getTabQuestions() {
             if (!activeTest || !Array.isArray(activeTest.questions)) return [];
             const questions = activeTest.questions;
-            const defaultTab = activeTest.tabs && activeTest.tabs.length > 0 ? activeTest.tabs[0] : "Основний розділ";
+            const defaultTab = activeTest.kind === 'task' ? 'Завдання' : ((activeTest.tabs && activeTest.tabs[0]) || 'Основний розділ');
             const selectedTab = String(activeTabName || defaultTab);
             const matching = questions.filter(q => String(q.tabName || defaultTab) === selectedTab);
-            // A stale/mismatched tab label must not make a real work look empty.
             return matching.length ? matching : questions;
         }
 
@@ -2555,23 +2556,22 @@ function getTabQuestions() {
             return ans !== null && ans !== "" && ans !== undefined;
         }
 
-function renderQuestion() {
+        function renderQuestion() {
             const container = document.getElementById('question-card-container');
             if (!container) return;
             const questions = activeTest && Array.isArray(activeTest.questions) ? activeTest.questions : [];
             if (!questions.length) {
-                container.innerHTML = '<div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm"><b>Питання не завантажені.</b><p class="mt-2">Сервер не передав дані питань для цієї роботи. Оновіть сторінку або перевірте аркуш Questions у Google Sheets.</p></div>';
+                container.innerHTML = '<div class="w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm"><b>Питання не завантажені.</b><p class="mt-2">Сервер не передав питання для цієї роботи. Перевірте аркуш Questions у Google Sheets.</p></div>';
                 return;
             }
-            if (!Number.isInteger(currentQuestionIndex) || currentQuestionIndex < 0 || currentQuestionIndex >= questions.length) {
-                currentQuestionIndex = 0;
-            }
+            if (!Number.isInteger(currentQuestionIndex) || currentQuestionIndex < 0 || currentQuestionIndex >= questions.length) currentQuestionIndex = 0;
             const q = questions[currentQuestionIndex];
             if (!q || typeof q !== 'object') {
-                container.innerHTML = '<div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6"><b>Не вдалося відкрити питання.</b><p class="mt-2 text-sm">Оберіть інше питання або оновіть сторінку. Якщо проблема повторюється, перевірте дані аркуша Questions.</p></div>';
+                container.innerHTML = '<div class="w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm"><b>Не вдалося відкрити питання.</b><p class="mt-2">Індекс питання було скинуто. Натисніть «Далі» або поверніться до списку.</p></div>';
                 return;
             }
-            document.getElementById('current-q-index').innerText = currentQuestionIndex + 1;
+            const currentIndexNode = document.getElementById('current-q-index');
+            if (currentIndexNode) currentIndexNode.innerText = currentQuestionIndex + 1;
 
             const typeNames = {
                 'info': 'Інформаційний блок',
@@ -2589,7 +2589,7 @@ function renderQuestion() {
                         <span class="text-xs font-bold theme-badge px-3 py-1 rounded-full">${activeTest.kind==='task'?'Практична задача':`${escapeHtml(typeNames[q.type] || 'Питання')} • ${escapeHtml(q.tabName || 'Загальний')}`}</span>
                         <span class="text-xs theme-text-secondary font-semibold"><i class="fa-solid fa-star text-amber-400 mr-1"></i>${q.points || 0} Балів</span>
                     </div>
-                    <h3 class="text-xl md:text-2xl font-bold leading-snug">${escapeHtml(q.title || 'Питання без назви')}</h3>
+                    <h3 class="text-xl md:text-2xl font-bold leading-snug">${escapeHtml(q.title)}</h3>
                     ${q.description ? `<p class="text-sm theme-text-secondary leading-relaxed">${escapeHtml(q.description)}</p>` : ''}
                     ${q.imageUrl ? `<div class="pt-2">${mediaHtml(q.imageUrl, false)}</div>` : ''}
                 </div>
@@ -2662,11 +2662,12 @@ function renderQuestion() {
             }
             else if (q.type === 'multiple') {
                 html += `<div class="space-y-3 pt-2">`;
+                const ansArr = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
                 (q.options || []).forEach((opt, idx) => {
-                    const isChecked = Array.isArray(userAnswers[q.id]) && userAnswers[q.id].includes(idx);
+                    const isChecked = ansArr.includes(idx);
                     html += `
                         <label onclick="toggleMultipleChoice(${jsString(q.id)}, ${idx})" class="p-4 rounded-xl border theme-border theme-bg-card hover:border-sky-400 cursor-pointer flex items-center gap-3 transition-all ${isChecked ? 'ring-2 ring-sky-500 theme-accent-bg-light' : ''}">
-                            <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-4 h-4 text-sky-600">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-4 h-4 rounded text-sky-600">
                             <span class="text-sm font-medium">${escapeHtml(opt)}</span>
                         </label>
                     `;
@@ -2674,26 +2675,27 @@ function renderQuestion() {
                 html += `</div>`;
             }
             else if (q.type === 'matching') {
-                const items = q.matchItems || [];
-                const selected = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
-                html += `
-                    <div class="space-y-3 pt-2">
-                        ${items.map((item, idx) => `
-                            <label class="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-xl border theme-border theme-bg-card">
-                                <span class="text-sm font-medium flex-1">${escapeHtml(item)}</span>
-                                <select onchange="setMatchingChoice(${jsString(q.id)}, ${idx}, this.value)" class="w-full sm:w-auto sm:min-w-48 p-2.5 rounded-lg border theme-border theme-bg-card text-sm">
-                                    <option value="">Оберіть відповідь…</option>
-                                    ${(q.options || []).map((opt, optIdx) => `<option value="${optIdx}" ${Number(selected[idx]) === optIdx ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
-                                </select>
-                            </label>
-                        `).join('')}
-                    </div>
-                `;
+                const userMap = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
+                html += `<div class="space-y-3 pt-2">`;
+                (q.matchItems || []).forEach((item, itemIdx) => {
+                    const selected = userMap[itemIdx] === null || userMap[itemIdx] === undefined ? "" : String(userMap[itemIdx]);
+                    html += `
+                        <label class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,1fr)] gap-2 sm:gap-4 items-center p-3 rounded-xl border theme-border theme-bg-card">
+                            <span class="text-sm font-semibold">${itemIdx + 1}. ${escapeHtml(item)}</span>
+                            <select onchange="setMatchingChoice(${jsString(q.id)}, ${itemIdx}, this.value)"
+                                class="w-full p-3 rounded-lg border theme-border theme-bg-main text-sm font-semibold">
+                                <option value="">— Оберіть відповідь —</option>
+                                ${(q.options || []).map((opt, optIdx) => `<option value="${optIdx}" ${selected === String(optIdx) ? 'selected' : ''}>${String.fromCharCode(97 + optIdx)}. ${escapeHtml(opt)}</option>`).join('')}
+                            </select>
+                        </label>
+                    `;
+                });
+                html += `</div>`;
             }
             else if (q.type === 'text') {
                 const val = userAnswers[q.id] || '';
                 html += `
-                    <textarea id="task-text-input-${q.id}" oninput="userAnswers[${jsString(q.id)}] = this.value; queueProgressSave(); renderPills(); renderInTestTabs();" placeholder="Введіть свою відповідь тут…" class="w-full h-40 p-4 rounded-2xl border theme-border theme-bg-card text-sm focus:outline-none resize-y">${escapeHtml(val)}</textarea>
+                    <textarea id="task-text-input-${q.id}" oninput="userAnswers[${jsString(q.id)}] = this.value; queueProgressSave(); renderPills(); renderInTestTabs();" placeholder="${activeTest.kind==='task'?'Відредагуйте або введіть текст тут…':'Введіть відповідь...'}" class="w-full h-40 p-4 rounded-2xl border theme-border theme-bg-card text-sm focus:outline-none resize-y">${escapeHtml(val)}</textarea>
                     <div class="rounded-xl border theme-border theme-accent-bg-light p-3 text-xs theme-text-secondary"><i class="fa-solid fa-wand-magic-sparkles theme-accent-color mr-1"></i>Текстову відповідь може попередньо оцінити ШІ. Оцінка з'явиться у перевірці викладача та буде зарахована лише після його підтвердження.</div>
                 `;
             }
@@ -2704,18 +2706,6 @@ function renderQuestion() {
                         <label class="block text-xs font-bold theme-text-secondary uppercase">Введіть дату події:</label>
                         <input type="text" inputmode="numeric" autocomplete="off" placeholder="ДД.ММ.РРРР або РРРР-ММ-ДД" value="${escapeHtml(val)}" oninput="userAnswers[${jsString(q.id)}] = this.value; queueProgressSave(); renderPills(); renderInTestTabs();" class="w-full p-3 rounded-xl border theme-border theme-bg-card text-sm font-bold focus:outline-none">
                         <p class="text-[11px] theme-text-secondary">Наприклад: 20.02.2014 або 2014-02-20. Роздільник може бути крапкою, дефісом чи /.</p>
-                    </div>
-                `;
-            }
-            else if (q.type !== 'info') {
-                // Safe fallback for legacy/unknown question types: always show the
-                // prompt and a place to enter an answer instead of a blank card.
-                const val = userAnswers[q.id] || '';
-                html += `
-                    <div class="space-y-2 pt-2">
-                        <label class="block text-sm font-bold theme-text-secondary">Ваша відповідь</label>
-                        <textarea id="fallback-answer-${q.id}" oninput="userAnswers[${jsString(q.id)}] = this.value; queueProgressSave(); renderPills(); renderInTestTabs();" placeholder="Введіть відповідь тут…" class="w-full min-h-36 p-4 rounded-2xl border theme-border theme-bg-card text-sm focus:outline-none resize-y">${escapeHtml(val)}</textarea>
-                        <p class="text-xs theme-text-secondary">Формат цього питання було розпізнано як текстову відповідь.</p>
                     </div>
                 `;
             }
