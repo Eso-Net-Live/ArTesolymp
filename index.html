@@ -2248,7 +2248,7 @@
             });
         }
 
-        async function startTestSession(testId, isPreview = false, testPassword = "") {
+async function startTestSession(testId, isPreview = false, testPassword = "") {
             let restoredAnswers = {};
             let restoredAntiCheatWarnings = 0;
             let test = null;
@@ -2294,15 +2294,36 @@
                     }
                 }
             }
-            if (!test || !Array.isArray(test.questions)) { showNotification("У тесті немає доступних питань."); return false; }
+
+            if (!test || !Array.isArray(test.questions)) {
+                showNotification("Сервер не передав список питань для цієї роботи.");
+                return false;
+            }
+            test.kind = String(test.kind || "test").toLowerCase();
+            test.questions = test.questions.filter(q => q && typeof q === "object" && !Array.isArray(q));
+            if (!test.questions.length) {
+                showNotification("У цій роботі немає збережених питань. Перевірте її в конструкторі.");
+                return false;
+            }
+            // Normalize IDs and tab names before navigation; do not rely on stale metadata
+            // returned by an older deployment or on a tab label that no longer exists.
+            test.questions = test.questions.map((q, i) => ({
+                ...q,
+                id: q.id === undefined || q.id === null || q.id === "" ? "question_" + (i + 1) : q.id,
+                tabName: test.kind === "task" ? "Завдання" : String(q.tabName || "Основний розділ")
+            }));
+            const questionTabs = [...new Set(test.questions.map(q => q.tabName))];
+            test.tabs = test.kind === "task" ? ["Завдання"] : (questionTabs.length ? questionTabs : ["Основний розділ"]);
+            currentQuestionIndex = 0;
+
             activeTest = test;
             window.activeTest = activeTest;
             userAnswers = restoredAnswers; window.bestCode = {}; window.flagged = new Set();
             isPreviewSession = isPreview;
             window.isPreviewSession = isPreviewSession;
-            activeTabName = (test.tabs && test.tabs.length > 0) ? test.tabs[0] : "";
+            activeTabName = test.tabs[0] || (test.kind === "task" ? "Завдання" : "Основний розділ");
 
-            document.getElementById('active-test-title').querySelector('span').innerText = test.title;
+            document.getElementById('active-test-title').querySelector('span').innerText = test.title || "Без назви";
             document.getElementById('total-q-count').innerText = test.questions.length;
             const isPracticeTask=test.kind==='task';
             const topHint=document.querySelector('#section-test .test-topbar p');
@@ -2414,22 +2435,31 @@
             });
         }
 
-        function selectInTestTab(tabName) {
-            activeTabName = tabName;
+function selectInTestTab(tabName) {
+            if (!activeTest || !Array.isArray(activeTest.questions) || !activeTest.questions.length) {
+                renderQuestion();
+                return;
+            }
+            activeTabName = String(tabName || (activeTest.tabs && activeTest.tabs[0]) || "Основний розділ");
             renderInTestTabs();
 
             const tabQuestions = getTabQuestions();
-            if (tabQuestions.length > 0) {
-                const firstGlobalIdx = activeTest.questions.findIndex(q => q.id === tabQuestions[0].id);
-                currentQuestionIndex = firstGlobalIdx >= 0 ? firstGlobalIdx : 0;
-            }
+            const firstQuestion = tabQuestions[0] || activeTest.questions[0];
+            const firstGlobalIdx = activeTest.questions.indexOf(firstQuestion);
+            currentQuestionIndex = firstGlobalIdx >= 0 ? firstGlobalIdx : 0;
+
             renderPills();
             renderQuestion();
         }
 
-        function getTabQuestions() {
-            const defaultTab = activeTest.tabs && activeTest.tabs.length > 0 ? activeTest.tabs[0] : "";
-            return activeTest.questions.filter(q => (q.tabName || defaultTab) === activeTabName);
+function getTabQuestions() {
+            if (!activeTest || !Array.isArray(activeTest.questions)) return [];
+            const questions = activeTest.questions;
+            const defaultTab = activeTest.tabs && activeTest.tabs.length > 0 ? activeTest.tabs[0] : "Основний розділ";
+            const selectedTab = String(activeTabName || defaultTab);
+            const matching = questions.filter(q => String(q.tabName || defaultTab) === selectedTab);
+            // A stale/mismatched tab label must not make a real work look empty.
+            return matching.length ? matching : questions;
         }
 
         function renderPills() {
@@ -2465,10 +2495,19 @@
             return ans !== null && ans !== "" && ans !== undefined;
         }
 
-        function renderQuestion() {
-            const q = activeTest.questions[currentQuestionIndex];
-            document.getElementById('current-q-index').innerText = currentQuestionIndex + 1;
+function renderQuestion() {
             const container = document.getElementById('question-card-container');
+            if (!container) return;
+            const questions = activeTest && Array.isArray(activeTest.questions) ? activeTest.questions : [];
+            if (!questions.length) {
+                container.innerHTML = '<div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm"><b>Питання не завантажені.</b><p class="mt-2">Сервер не передав дані питань для цієї роботи. Оновіть сторінку або перевірте аркуш Questions у Google Sheets.</p></div>';
+                return;
+            }
+            if (!Number.isInteger(currentQuestionIndex) || currentQuestionIndex < 0 || currentQuestionIndex >= questions.length) {
+                currentQuestionIndex = 0;
+            }
+            const q = questions[currentQuestionIndex];
+            document.getElementById('current-q-index').innerText = currentQuestionIndex + 1;
 
             const typeNames = {
                 'info': 'Інформаційний блок',
@@ -2486,7 +2525,7 @@
                         <span class="text-xs font-bold theme-badge px-3 py-1 rounded-full">${activeTest.kind==='task'?'Практична задача':`${escapeHtml(typeNames[q.type] || 'Питання')} • ${escapeHtml(q.tabName || 'Загальний')}`}</span>
                         <span class="text-xs theme-text-secondary font-semibold"><i class="fa-solid fa-star text-amber-400 mr-1"></i>${q.points || 0} Балів</span>
                     </div>
-                    <h3 class="text-xl md:text-2xl font-bold leading-snug">${escapeHtml(q.title)}</h3>
+                    <h3 class="text-xl md:text-2xl font-bold leading-snug">${escapeHtml(q.title || 'Питання без назви')}</h3>
                     ${q.description ? `<p class="text-sm theme-text-secondary leading-relaxed">${escapeHtml(q.description)}</p>` : ''}
                     ${q.imageUrl ? `<div class="pt-2">${mediaHtml(q.imageUrl, false)}</div>` : ''}
                 </div>
@@ -2559,12 +2598,11 @@
             }
             else if (q.type === 'multiple') {
                 html += `<div class="space-y-3 pt-2">`;
-                const ansArr = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
                 (q.options || []).forEach((opt, idx) => {
-                    const isChecked = ansArr.includes(idx);
+                    const isChecked = Array.isArray(userAnswers[q.id]) && userAnswers[q.id].includes(idx);
                     html += `
                         <label onclick="toggleMultipleChoice(${jsString(q.id)}, ${idx})" class="p-4 rounded-xl border theme-border theme-bg-card hover:border-sky-400 cursor-pointer flex items-center gap-3 transition-all ${isChecked ? 'ring-2 ring-sky-500 theme-accent-bg-light' : ''}">
-                            <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-4 h-4 rounded text-sky-600">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-4 h-4 text-sky-600">
                             <span class="text-sm font-medium">${escapeHtml(opt)}</span>
                         </label>
                     `;
@@ -2572,22 +2610,21 @@
                 html += `</div>`;
             }
             else if (q.type === 'matching') {
-                const userMap = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
-                html += `<div class="space-y-3 pt-2">`;
-                (q.matchItems || []).forEach((item, itemIdx) => {
-                    const selected = userMap[itemIdx] === null || userMap[itemIdx] === undefined ? "" : String(userMap[itemIdx]);
-                    html += `
-                        <label class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,1fr)] gap-2 sm:gap-4 items-center p-3 rounded-xl border theme-border theme-bg-card">
-                            <span class="text-sm font-semibold">${itemIdx + 1}. ${escapeHtml(item)}</span>
-                            <select onchange="setMatchingChoice(${jsString(q.id)}, ${itemIdx}, this.value)"
-                                class="w-full p-3 rounded-lg border theme-border theme-bg-main text-sm font-semibold">
-                                <option value="">— Оберіть відповідь —</option>
-                                ${(q.options || []).map((opt, optIdx) => `<option value="${optIdx}" ${selected === String(optIdx) ? 'selected' : ''}>${String.fromCharCode(97 + optIdx)}. ${escapeHtml(opt)}</option>`).join('')}
-                            </select>
-                        </label>
-                    `;
-                });
-                html += `</div>`;
+                const items = q.matchItems || [];
+                const selected = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
+                html += `
+                    <div class="space-y-3 pt-2">
+                        ${items.map((item, idx) => `
+                            <label class="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-xl border theme-border theme-bg-card">
+                                <span class="text-sm font-medium flex-1">${escapeHtml(item)}</span>
+                                <select onchange="setMatchingChoice(${jsString(q.id)}, ${idx}, this.value)" class="w-full sm:w-auto sm:min-w-48 p-2.5 rounded-lg border theme-border theme-bg-card text-sm">
+                                    <option value="">Оберіть відповідь…</option>
+                                    ${(q.options || []).map((opt, optIdx) => `<option value="${optIdx}" ${Number(selected[idx]) === optIdx ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+                                </select>
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
             }
             else if (q.type === 'text') {
                 const val = userAnswers[q.id] || '';
