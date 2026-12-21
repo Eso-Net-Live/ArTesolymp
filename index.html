@@ -5275,8 +5275,11 @@
     "use strict";
     const $ = id => document.getElementById(id);
     const QKEY = "at_glober_queue";
+    const VALID_AI_MODES = ["std", "deep", "golub", "fischer", "werner"];
+    const modeStoreKey = () => "at_glober_selected_mode:" + String(authToken || "guest").slice(0, 48);
     let mode = "std", outputFormat = "chat", fischerMode = "game", busy = false, wallet = null, history = [], tick = null;
-    const historyStoreKey = () => "at_glober_history_v1:" + String(authToken || "guest").slice(0, 48);
+    try { const savedMode = localStorage.getItem(modeStoreKey()); if (VALID_AI_MODES.includes(savedMode)) mode = savedMode; } catch (_) {}
+    const historyStoreKey = () => "at_glober_history_v2:" + String(authToken || "guest").slice(0, 48) + ":" + mode;
     function loadChatHistory() { try { const v = JSON.parse(localStorage.getItem(historyStoreKey()) || "[]"); history = Array.isArray(v) ? v.filter(x => x && (x.role === "user" || x.role === "assistant")).slice(-40) : []; } catch (_) { history = []; } }
     function saveChatHistory() { try { localStorage.setItem(historyStoreKey(), JSON.stringify(history.slice(-40))); } catch (_) {} }
     function archiveCurrentChat() {
@@ -5293,7 +5296,7 @@
     <button id="gl-fab" class="fixed left-4 bottom-4 z-[70] px-4 py-3 rounded-2xl theme-btn-primary font-bold text-sm shadow-2xl">🤖 Glober</button>
     <div id="gl-panel" class="hidden fixed left-3 bottom-20 z-[80] w-[min(26rem,calc(100vw-1.5rem))] h-[34rem] max-h-[78vh] flex flex-col rounded-3xl theme-bg-card border theme-border shadow-2xl">
       <div class="p-3 border-b theme-border flex items-center justify-between gap-2">
-        <div><div class="font-extrabold text-sm">Glober AI</div><div id="gl-wallet" class="text-[11px] theme-text-secondary">—</div></div>
+        <div><div id="gl-title" class="font-extrabold text-sm">Glober AI 1.0</div><div id="gl-wallet" class="text-[11px] theme-text-secondary">—</div></div>
         <button id="gl-close" class="text-gray-400 hover:text-gray-600 px-2" aria-label="Закрити"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="gl-banner" class="hidden text-[11px] px-3 py-2 bg-amber-500/15 text-amber-600"></div>
@@ -5323,11 +5326,11 @@
         <select id="gl-model" title="Оберіть модель ШІ" aria-label="Модель ШІ" class="w-28 sm:w-40 shrink-0 min-w-0 p-2 rounded-xl border theme-border theme-bg-card text-[11px] font-bold">
           <option value="std">Glober 1.0 · 1🔑</option>
           <option value="deep">Glober Deep AI 1.1 · 3🔑</option>
-          <option value="golub">Golub Anton 1.0 (голубь Артём) · 1🔑</option>
+          <option value="golub">Golub Artem 1.0 · 1🔑</option>
           <option value="fischer">Fischer Ahmad 1.0 · 0/2🔑</option>
           <option value="werner">Werner Kamen 1.0 · 3🔑</option>
         </select>
-        <textarea id="gl-input" rows="1" maxlength="3900" placeholder="Запитай Glober… (Shift+Enter — новий рядок)" class="flex-1 p-2.5 rounded-xl border theme-border theme-bg-card text-sm resize-none max-h-32 overflow-y-auto"></textarea>
+        <textarea id="gl-input" rows="1" maxlength="3900" placeholder="Напиши повідомлення… (Shift+Enter — новий рядок)" class="flex-1 p-2.5 rounded-xl border theme-border theme-bg-card text-sm resize-none max-h-32 overflow-y-auto"></textarea>
         <button id="gl-send" class="theme-btn-primary px-4 rounded-xl font-bold text-sm">➤</button>
       </div>
       <div class="p-2 pt-0 flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -5463,6 +5466,9 @@
           werner: "Инженер-практик. Разбирается в технике, электронике и логике устройств, помогает искать ошибки и составляет понятные схемы."
         };
         $("gl-model-about").textContent = about[mode] || about.std;
+        const names = { std: "Glober AI 1.0", deep: "Glober Deep AI 1.1", golub: "Golub Artem 1.0", fischer: "Fischer Ahmad 1.0", werner: "Werner Kamen 1.0" };
+        $("gl-title").textContent = names[mode] || names.std;
+        $("gl-fab").textContent = "🤖 " + (names[mode] || names.std);
         $("gl-fischer-wrap").classList.toggle("hidden", mode !== "fischer");
         $("gl-model").value = mode; $("gl-output").value = outputFormat; $("gl-fischer-mode").value = fischerMode;
         if (!wallet) return;
@@ -5482,11 +5488,7 @@
         if (!requireLogin()) return;
         $("gl-panel").classList.remove("hidden"); refresh();
         clearInterval(tick); tick = setInterval(paint, 30000);
-        if (!msgs.children.length) {
-            loadChatHistory();
-            history.forEach(m => add(m.role === "user" ? "user" : "bot", m.content));
-            if (!msgs.children.length) add("bot", "Привіт! Я Glober AI 🤖 Обери модель і напиши повідомлення. Я зберігатиму контекст цієї розмови на цьому пристрої.");
-        }
+        if (!msgs.children.length) renderActiveHistory();
     }
     $("gl-fab").onclick = () => { if (!requireLogin()) return; window.showSection("glober"); open(); };
     $("gl-close").innerHTML = "← Назад";
@@ -5501,8 +5503,18 @@
         const r = _showG.apply(this, arguments); gsec.classList.toggle("hidden", s !== "glober"); $("gl-fab").style.display = s === "glober" ? "none" : ""; return r;
     };
     ["dragover", "drop"].forEach(ev => gp.addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" && e.dataTransfer.files.length) { $("gl-file").files = e.dataTransfer.files; $("gl-file").dispatchEvent(new Event("change")); } }));
-    $("gl-model").onchange = () => { mode = $("gl-model").value; paint(); };
-    $("gl-new-chat").onclick = () => { if (busy) return; archiveCurrentChat(); history = []; saveChatHistory(); msgs.innerHTML = ""; add("bot", "Нова розмова почалася. Що обговоримо?"); };
+    function renderActiveHistory() {
+        loadChatHistory(); msgs.innerHTML = "";
+        history.forEach(m => add(m.role === "user" ? "user" : "bot", m.content));
+        if (!history.length) add("bot", "Привіт! Я " + ({std:"Glober AI 1.0",deep:"Glober Deep AI 1.1",golub:"Golub Artem 1.0",fischer:"Fischer Ahmad 1.0",werner:"Werner Kamen 1.0"}[mode] || "Glober AI 1.0") + ". Напиши, чим можу допомогти.");
+    }
+    $("gl-model").onchange = () => {
+        if (busy) { $("gl-model").value = mode; return; }
+        saveChatHistory(); mode = $("gl-model").value;
+        try { localStorage.setItem(modeStoreKey(), mode); } catch (_) {}
+        renderActiveHistory(); paint();
+    };
+    $("gl-new-chat").onclick = () => { if (busy) return; archiveCurrentChat(); history = []; saveChatHistory(); msgs.innerHTML = ""; add("bot", "Нова розмова з " + ({std:"Glober AI 1.0",deep:"Glober Deep AI 1.1",golub:"Golub Artem 1.0",fischer:"Fischer Ahmad 1.0",werner:"Werner Kamen 1.0"}[mode] || "Glober AI 1.0") + ". Що обговоримо?"); };
     $("gl-chats").onclick = () => {
         try {
             const list=JSON.parse(localStorage.getItem(historyStoreKey()+":archive")||"[]");
