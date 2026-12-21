@@ -1209,7 +1209,7 @@
          * Інтеграція Google Apps Script:
          * Після оновлення серверного коду опублікуйте нову версію Web App.
          */
-        const API_URL = "https://script.google.com/macros/s/AKfycbwz3KisLZFRQLsqjjlg9tCGnV2afufuJ0KAsOUW40rS4zCuHslyqQDY2WvYL72Z7VPc/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbzxHWZbOnmm16UDBXqEdQeYUFt_GHurmaeiPRyuW5DhVRWHBJm0nnrBxarCvreV4Ck/exec";
         const DEMO_TEST_ID = "demo-olympiad-tabs";
         let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
         let currentTheme = 'light-blue';
@@ -5275,7 +5275,7 @@
     "use strict";
     const $ = id => document.getElementById(id);
     const QKEY = "at_glober_queue";
-    const AI_IDENTITY_BUILD = "artesolymp-ai-identity-v6-chessboard";
+    const AI_IDENTITY_BUILD = "artesolymp-ai-fischer-concise-v7";
     const VALID_AI_MODES = ["std", "deep", "golub", "fischer", "werner"];
     const modeStoreKey = () => "at_glober_selected_mode:" + String(authToken || "guest").slice(0, 48);
     let mode = "std", outputFormat = "chat", fischerMode = "game", busy = false, wallet = null, history = [], tick = null;
@@ -5625,7 +5625,7 @@
                 }
             }
             add("bot", r.reply, r.chessBoard || null);
-            if (r.usage) { const n = document.createElement("div"); n.className = "text-[10px] opacity-60 mt-1"; n.textContent = "🧮 " + Number(r.usage.tokens || 0).toLocaleString("uk-UA") + " токенів → " + r.usage.keys + " 🔑" + (r.usage.free ? " · безкоштовна партія" : "") + (r.usage.short ? " · швидке завершення" : ""); msgs.lastElementChild.appendChild(n); }
+            if (r.usage && !(m === "fischer" && fishMode === "game")) { const n = document.createElement("div"); n.className = "text-[10px] opacity-60 mt-1"; n.textContent = "🧮 " + Number(r.usage.tokens || 0).toLocaleString("uk-UA") + " токенів → " + r.usage.keys + " 🔑" + (r.usage.free ? " · безкоштовна партія" : "") + (r.usage.short ? " · швидке завершення" : ""); msgs.lastElementChild.appendChild(n); }
             if (!r.blocked && !r.penalty) { history.push({ role: "user", content: text }, { role: "assistant", content: r.reply, ...(r.chessBoard ? { chessBoard: r.chessBoard } : {}) }); history = history.slice(-40); saveChatHistory(); }
         } catch (e) { add("bot", "⚠️ " + (e.message || "Помилка.")); await refresh(); }
         finally { busy = false; $("gl-send").disabled = false; status(""); paint(); }
