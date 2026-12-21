@@ -1209,7 +1209,7 @@
          * Інтеграція Google Apps Script:
          * Після оновлення серверного коду опублікуйте нову версію Web App.
          */
-        const API_URL = "https://script.google.com/macros/s/AKfycbzmrheHIBD3vEq-iHftFjPA7JX0HRZSj8-FJm-IB1G9drucfM9Yq9hj4gqik3pTQcnZ/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbwz3KisLZFRQLsqjjlg9tCGnV2afufuJ0KAsOUW40rS4zCuHslyqQDY2WvYL72Z7VPc/exec";
         const DEMO_TEST_ID = "demo-olympiad-tabs";
         let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
         let currentTheme = 'light-blue';
@@ -5275,19 +5275,24 @@
     "use strict";
     const $ = id => document.getElementById(id);
     const QKEY = "at_glober_queue";
-    const AI_IDENTITY_BUILD = "artesolymp-ai-identity-v4";
+    const AI_IDENTITY_BUILD = "artesolymp-ai-identity-v6-chessboard";
     const VALID_AI_MODES = ["std", "deep", "golub", "fischer", "werner"];
     const modeStoreKey = () => "at_glober_selected_mode:" + String(authToken || "guest").slice(0, 48);
     let mode = "std", outputFormat = "chat", fischerMode = "game", busy = false, wallet = null, history = [], tick = null;
     try { const savedMode = localStorage.getItem(modeStoreKey()); if (VALID_AI_MODES.includes(savedMode)) mode = savedMode; } catch (_) {}
     const historyStoreKey = () => "at_glober_history_v2:" + String(authToken || "guest").slice(0, 48) + ":" + mode;
+    const chatIdStoreKey = () => "at_glober_chat_id_v1:" + String(authToken || "guest").slice(0, 48) + ":" + mode;
+    function makeChatId() { return "chat_" + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2))); }
+    function loadChatId() { try { let id=localStorage.getItem(chatIdStoreKey()); if(!id){id=makeChatId();localStorage.setItem(chatIdStoreKey(),id);} return id; } catch (_) { return makeChatId(); } }
+    let chatId = loadChatId();
+    function saveChatId() { try { localStorage.setItem(chatIdStoreKey(),chatId); } catch (_) {} }
     function loadChatHistory() { try { const v = JSON.parse(localStorage.getItem(historyStoreKey()) || "[]"); history = Array.isArray(v) ? v.filter(x => x && (x.role === "user" || x.role === "assistant")).slice(-40) : []; } catch (_) { history = []; } }
     function saveChatHistory() { try { localStorage.setItem(historyStoreKey(), JSON.stringify(history.slice(-40))); } catch (_) {} }
     function archiveCurrentChat() {
         if (!history.length) return;
         try {
             const k=historyStoreKey()+":archive", list=JSON.parse(localStorage.getItem(k)||"[]"), first=history.find(x=>x.role==="user");
-            list.unshift({ title:String(first&&first.content||"Нова розмова").slice(0,70), at:Date.now(), messages:history.slice(-40) });
+            list.unshift({ title:String(first&&first.content||"Нова розмова").slice(0,70), at:Date.now(), chatId:chatId, messages:history.slice(-40) });
             localStorage.setItem(k,JSON.stringify(list.slice(0,20)));
         } catch (_) {}
     }
@@ -5323,7 +5328,7 @@
       <div id="gl-status" class="px-3 pb-1 text-[11px] theme-accent-color font-bold min-h-[1rem]"></div>
       <div id="gl-chip" class="hidden px-3 pt-2 text-[11px] flex items-center gap-2"><span id="gl-chip-n" class="px-2 py-1 rounded-lg border theme-border truncate"></span><button id="gl-chip-x" type="button" class="text-red-500 font-bold">✕</button></div>
       <div class="p-2 border-t theme-border flex gap-2 items-end">
-        <button id="gl-attach" type="button" title="Додати документ (txt, md, csv, json, код, docx, pdf)" class="px-2.5 rounded-xl border theme-border text-sm">📎</button><input id="gl-file" type="file" class="hidden" accept=".txt,.md,.csv,.tsv,.json,.xml,.html,.css,.js,.ts,.py,.java,.c,.cpp,.cs,.pas,.sql,.log,.docx,.pdf,text/*">
+        <button id="gl-attach" type="button" title="Додати документ або шахову партію (PGN/PMG/FEN, txt, md, json, код, docx, pdf)" class="px-2.5 rounded-xl border theme-border text-sm">📎</button><input id="gl-file" type="file" class="hidden" accept=".txt,.md,.csv,.tsv,.json,.xml,.html,.css,.js,.ts,.py,.java,.c,.cpp,.cs,.pas,.sql,.log,.pgn,.pmg,.fen,.epd,.docx,.pdf,text/*">
         <select id="gl-model" title="Оберіть модель ШІ" aria-label="Модель ШІ" class="w-28 sm:w-40 shrink-0 min-w-0 p-2 rounded-xl border theme-border theme-bg-card text-[11px] font-bold">
           <option value="std">Glober 1.0 · 1🔑</option>
           <option value="deep">Glober Deep AI 1.1 · 3🔑</option>
@@ -5355,7 +5360,15 @@
       .gl-code-h button,.gl-emb,.gl-tools button{margin-left:.35rem;padding:0 .4rem;border:1px solid rgba(128,128,128,.5);border-radius:.4rem;font-size:.7rem;font-weight:700}
       .gl-code pre{margin:0;padding:.6rem;overflow-x:auto;font-size:.78rem;background:rgba(0,0,0,.25);color:inherit}.gl-code code{font-family:monospace;white-space:pre}
       .gl-embed{margin-top:.5rem}.gl-embed iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:.75rem;background:#000}.gl-tools{margin-top:.4rem;text-align:right}
-      .katex-display{overflow-x:auto;overflow-y:hidden}`; document.head.appendChild(st); })();
+      .katex-display{overflow-x:auto;overflow-y:hidden}
+      .gl-chess-card{margin:.55rem 0;padding:.65rem;border:1px solid rgba(128,128,128,.4);border-radius:1rem;background:rgba(128,128,128,.07)}
+      .gl-chess-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,22rem);aspect-ratio:1;margin:.4rem auto;border:2px solid rgba(100,100,100,.65);border-radius:.35rem;overflow:hidden}
+      .gl-chess-square{display:flex;align-items:center;justify-content:center;position:relative;font-family:"Segoe UI Symbol",serif;font-size:clamp(1.45rem,6vw,2.15rem);line-height:1;user-select:none}
+      .gl-chess-square[data-rank]:not([data-rank=""]):before{content:attr(data-rank);position:absolute;left:2px;top:1px;font:700 .52rem/1 sans-serif;opacity:.65}
+      .gl-chess-light{background:#f0d9b5;color:#1f2937}.gl-chess-dark{background:#b58863;color:#111827}
+      .gl-chess-files{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,22rem);margin:-.25rem auto .4rem;text-align:center;font-size:.68rem;font-weight:800;opacity:.75}
+      .gl-chess-moves{max-height:8rem;overflow:auto;font-size:.72rem;margin-top:.45rem;padding:.45rem .55rem;border-radius:.65rem;background:rgba(128,128,128,.1)}
+      .gl-chess-warn{font-size:.7rem;color:#b45309;margin-top:.35rem}`; document.head.appendChild(st); })();
     const KATEX = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min"; let katexP = null;
     function ensureKatex() {
         if (window.katex) return Promise.resolve();
@@ -5380,6 +5393,7 @@
         const slots = [], keep = h => { slots.push(h); return "\u0000" + (slots.length - 1) + "\u0000"; };
         let s = String(raw).replace(/\r/g, "");
         if (!light) {
+            s = s.replace(/<\/ShowChess\/>/g, () => keep('<div class="gl-chess-placeholder" data-gl-chess-placeholder="1"></div>'));
             s = s.replace(/```([^\n`]*)\n([\s\S]*?)```/g, (m, info, code) => {
                 const p = info.trim().split(/\s+/), lang = (p[0] || "").toLowerCase(); let fn = p.slice(1).join(" ").replace(/^filename=/, "").replace(/[^\w.\-А-Яа-яІіЇїЄєҐґ ]/g, "").trim();
                 if (!fn && /\.\w{1,6}$/.test(p[0] || "")) fn = p[0].replace(/[^\w.\-]/g, "");
@@ -5443,15 +5457,52 @@
         else if (act === "msgmd" && host) saveFile("glober-відповідь.md", host._raw || "");
         else if (act === "msgcp" && host) navigator.clipboard.writeText(host._raw || "").then(() => showNotification("Скопійовано."));
     });
-    function add(role, text) {
-        const d = document.createElement("div"); d._raw = String(text); d.dataset.msg = "1";
+
+    function chessBoardHtml(chess) {
+        const data = chess && chess.data;
+        if (!data || !["8","7","6","5","4","3","2","1"].every(k=>Array.isArray(data[k])&&data[k].length===8)) {
+            return '<div class="gl-chess-card text-xs opacity-70">Дані шахової дошки поки недоступні.</div>';
+        }
+        const ranks=["8","7","6","5","4","3","2","1"], files=["a","b","c","d","e","f","g","h"];
+        let squares="";
+        ranks.forEach(rank=>data[rank].forEach((piece,fi)=>{
+            const light=((8-Number(rank)+fi)%2)===1;
+            squares += `<div class="gl-chess-square ${light?"gl-chess-light":"gl-chess-dark"}" data-rank="${fi===0?rank:""}" aria-label="${rank}${files[fi]}">${escH(piece===" "?"":piece)}</div>`;
+        }));
+        const rawMoves=Array.isArray(chess.moves)?chess.moves:[];
+        const moveRows=[];
+        for(let i=0;i<rawMoves.length;i+=2){
+            const w=rawMoves[i],b=rawMoves[i+1];
+            moveRows.push(`<span class="font-bold">${Math.floor(i/2)+1}.</span> ${escH(w&&w.san||"…")} ${b?escH(b.san||""):""}`);
+        }
+        const issues=chess.validation&&Array.isArray(chess.validation.issues)?chess.validation.issues:[];
+        const valid=chess.validation&&chess.validation.valid;
+        return `<section class="gl-chess-card"><div class="flex items-center justify-between gap-2"><b class="text-xs">♟ Доска Fischer · класична позиція</b><span class="text-[10px] opacity-70">${valid?"Базова перевірка пройдена":"Є зауваження"}</span></div>
+          <div class="gl-chess-grid" role="img" aria-label="Шахова дошка">${squares}</div>
+          <div class="gl-chess-files">${files.map(f=>`<span>${f}</span>`).join("")}</div>
+          ${issues.length?`<div class="gl-chess-warn">⚠️ ${issues.map(escH).join(" ")}</div>`:""}
+          ${moveRows.length?`<details class="gl-chess-moves"><summary class="cursor-pointer font-bold">Історія ходів · ${rawMoves.length}</summary><div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-3 gap-y-1 mt-2">${moveRows.map(x=>`<div>${x}</div>`).join("")}</div>${chess.movesVerified?'<div class="mt-2 text-[10px] text-emerald-600">Послідовність ходів перевірена сервером.</div>':'<div class="mt-2 text-[10px] opacity-60">Нотацію збережено; повна перевірка кожного ходу ще не підтверджена.</div>'}</details>`:`<div class="text-[10px] text-center opacity-60 mt-2">Ходи ще не записані.</div>`}
+        </section>`;
+    }
+    function renderChessBoardInMessage(d) {
+        if (!d) return;
+        d.querySelectorAll("[data-gl-chess-placeholder]").forEach(slot=>{
+            const holder=document.createElement("div");
+            holder.innerHTML=d._chessBoard ? chessBoardHtml(d._chessBoard) :
+              '<div class="gl-chess-card text-xs opacity-70">Не вдалося отримати стан дошки. Перевір, що вибрано Fischer Ahmad, і повтори запит.</div>';
+            slot.replaceWith(holder.firstElementChild);
+        });
+    }
+    function add(role, text, chessBoard) {
+        const d = document.createElement("div"); d._raw = String(text); d._chessBoard = chessBoard || null; d.dataset.msg = "1";
         if (role === "user") {
             d.className = "ml-8 p-2.5 rounded-2xl theme-btn-primary break-words gl-md"; d.innerHTML = fmt(text, true);
             const only = String(text).trim(); if (/^https:\/\/\S+$/.test(only)) embed(d, only);
         } else {
             d.className = "mr-8 p-2.5 rounded-2xl theme-accent-bg-light border theme-border break-words gl-md";
             d.innerHTML = fmt(text, false);
-            ensureKatex().then(() => { if (window.katex && /\\[\[(]|\$\$/.test(d._raw)) { d.innerHTML = fmt(d._raw, false); const t = document.createElement("div"); t.className = "gl-tools"; t.innerHTML = '<button type="button" data-act="msgcp">📋 Копіювати</button><button type="button" data-act="msgmd">⬇ .md</button>'; d.appendChild(t); } });
+            renderChessBoardInMessage(d);
+            ensureKatex().then(() => { if (window.katex && /\\[\[(]|\$\$/.test(d._raw)) { d.innerHTML = fmt(d._raw, false); renderChessBoardInMessage(d); const t = document.createElement("div"); t.className = "gl-tools"; t.innerHTML = '<button type="button" data-act="msgcp">📋 Копіювати</button><button type="button" data-act="msgmd">⬇ .md</button>'; d.appendChild(t); } });
             const t = document.createElement("div"); t.className = "gl-tools"; t.innerHTML = '<button type="button" data-act="msgcp">📋 Копіювати</button><button type="button" data-act="msgmd">⬇ .md</button>'; d.appendChild(t);
         }
         msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
@@ -5463,7 +5514,7 @@
           std: "Glober AI 1.0 — швидкий помічник платформи ArTesolymp.",
           deep: "Glober Deep 1.1 — команда агентів для складних багатокрокових завдань.",
           golub: "Golub Artem 1.0 — дружелюбный собеседник и планировщик со своей личностью и правилами.",
-          fischer: "Любитель шахмат и спортивных стратегий. С ним можно сыграть партию бесплатно или разобрать тактику и ходы за ключи.",
+          fischer: "Fischer Ahmad 1.0 — шахматист с отдельной памятью доски и истории ходов. Принимает FEN/PGN, сохраняет изменения и помогает анализировать партии.",
           werner: "Инженер-практик. Разбирается в технике, электронике и логике устройств, помогает искать ошибки и составляет понятные схемы."
         };
         $("gl-model-about").textContent = about[mode] || about.std;
@@ -5506,16 +5557,17 @@
     ["dragover", "drop"].forEach(ev => gp.addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" && e.dataTransfer.files.length) { $("gl-file").files = e.dataTransfer.files; $("gl-file").dispatchEvent(new Event("change")); } }));
     function renderActiveHistory() {
         loadChatHistory(); msgs.innerHTML = "";
-        history.forEach(m => add(m.role === "user" ? "user" : "bot", m.content));
+        history.forEach(m => add(m.role === "user" ? "user" : "bot", m.content, m.chessBoard));
         if (!history.length) add("bot", "Привіт! Я " + ({std:"Glober AI 1.0",deep:"Glober Deep AI 1.1",golub:"Golub Artem 1.0",fischer:"Fischer Ahmad 1.0",werner:"Werner Kamen 1.0"}[mode] || "Glober AI 1.0") + ". Напиши, чим можу допомогти.");
     }
     $("gl-model").onchange = () => {
         if (busy) { $("gl-model").value = mode; return; }
         saveChatHistory(); mode = $("gl-model").value;
         try { localStorage.setItem(modeStoreKey(), mode); } catch (_) {}
+        chatId=loadChatId();
         renderActiveHistory(); paint();
     };
-    $("gl-new-chat").onclick = () => { if (busy) return; archiveCurrentChat(); history = []; saveChatHistory(); msgs.innerHTML = ""; add("bot", "Нова розмова з " + ({std:"Glober AI 1.0",deep:"Glober Deep AI 1.1",golub:"Golub Artem 1.0",fischer:"Fischer Ahmad 1.0",werner:"Werner Kamen 1.0"}[mode] || "Glober AI 1.0") + ". Що обговоримо?"); };
+    $("gl-new-chat").onclick = () => { if (busy) return; archiveCurrentChat(); chatId=makeChatId(); saveChatId(); history = []; saveChatHistory(); msgs.innerHTML = ""; add("bot", "Нова розмова з " + ({std:"Glober AI 1.0",deep:"Glober Deep AI 1.1",golub:"Golub Artem 1.0",fischer:"Fischer Ahmad 1.0",werner:"Werner Kamen 1.0"}[mode] || "Glober AI 1.0") + ". Що обговоримо?"); };
     $("gl-chats").onclick = () => {
         try {
             const list=JSON.parse(localStorage.getItem(historyStoreKey()+":archive")||"[]");
@@ -5523,8 +5575,10 @@
             const menu=list.map((x,i)=>(i+1)+". "+x.title+" — "+new Date(x.at).toLocaleString()).join("\n");
             const pick=Number(prompt("Оберіть номер чату для відкриття:\n"+menu));
             if (!Number.isInteger(pick)||pick<1||pick>list.length) return;
-            archiveCurrentChat(); history=Array.isArray(list[pick-1].messages)?list[pick-1].messages:[]; saveChatHistory(); msgs.innerHTML="";
-            history.forEach(m=>add(m.role==="user"?"user":"bot",m.content));
+            archiveCurrentChat(); history=Array.isArray(list[pick-1].messages)?list[pick-1].messages:[]; 
+            chatId=String(list[pick-1].chatId||makeChatId()); saveChatId();
+            saveChatHistory(); msgs.innerHTML="";
+            history.forEach(m=>add(m.role==="user"?"user":"bot",m.content,m.chessBoard));
         } catch (_) { showNotification("Не вдалося відкрити збережені чати."); }
     };
     $("gl-output").onchange = () => { outputFormat = $("gl-output").value; };
@@ -5559,7 +5613,7 @@
                 }
             } else {
                 status(m === "fischer" ? (fishMode === "game" ? "Fischer грає партію…" : "Fischer аналізує позицію…") : "ШІ думає…");
-                r = await apiRequest("globerChat", { message: text, history, attachment: att, model: m, fischerMode: fishMode, aiIdentityBuild: AI_IDENTITY_BUILD });
+                r = await apiRequest("globerChat", { message: text, history, attachment: att, model: m, fischerMode: fishMode, chatId: chatId, aiIdentityBuild: AI_IDENTITY_BUILD });
             }
             if (r.wallet) wallet = r.wallet;
             if (fmtType === "chat" && m !== "deep" && !r.blocked && !r.penalty) {
@@ -5570,9 +5624,9 @@
                     return;
                 }
             }
-            add("bot", r.reply);
+            add("bot", r.reply, r.chessBoard || null);
             if (r.usage) { const n = document.createElement("div"); n.className = "text-[10px] opacity-60 mt-1"; n.textContent = "🧮 " + Number(r.usage.tokens || 0).toLocaleString("uk-UA") + " токенів → " + r.usage.keys + " 🔑" + (r.usage.free ? " · безкоштовна партія" : "") + (r.usage.short ? " · швидке завершення" : ""); msgs.lastElementChild.appendChild(n); }
-            if (!r.blocked && !r.penalty) { history.push({ role: "user", content: text }, { role: "assistant", content: r.reply }); history = history.slice(-40); saveChatHistory(); }
+            if (!r.blocked && !r.penalty) { history.push({ role: "user", content: text }, { role: "assistant", content: r.reply, ...(r.chessBoard ? { chessBoard: r.chessBoard } : {}) }); history = history.slice(-40); saveChatHistory(); }
         } catch (e) { add("bot", "⚠️ " + (e.message || "Помилка.")); await refresh(); }
         finally { busy = false; $("gl-send").disabled = false; status(""); paint(); }
     }
@@ -5614,7 +5668,7 @@
     $("gl-file").onchange = async e => {
         const f = e.target.files[0]; e.target.value = ""; if (!f) return;
         if (f.size > 5 * 1024 * 1024) return add("bot", "⚠️ Файл завеликий (максимум 5 МБ).");
-        try { const txt = (await readDoc(f)).replace(/\u0000/g, "").trim(); if (!txt) throw new Error("У файлі не знайдено тексту."); attach = { name: f.name, text: txt.slice(0, 12000) }; chip(); if (txt.length > 12000) add("bot", "ℹ️ Файл довгий: Glober прочитає перші 12 000 символів."); }
+        try { const txt = (await readDoc(f)).replace(/\u0000/g, "").trim(); if (!txt) throw new Error("У файлі не знайдено тексту."); const limit = /\.(?:pgn|pmg)$/i.test(f.name) ? 30000 : 12000; attach = { name: f.name, text: txt.slice(0, limit) }; chip(); if (txt.length > limit) add("bot", "ℹ️ Файл довгий: буде прочитано перші " + limit.toLocaleString("uk-UA") + " символів."); }
         catch (er) { add("bot", "⚠️ " + (er.message || "Не вдалося прочитати файл.")); }
     };
 
