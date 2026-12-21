@@ -2248,65 +2248,7 @@
             });
         }
 
-        function parseQuestionDisplayList(value, fallbackValue) {
-            let v = value;
-            if (!Array.isArray(v) && typeof v === 'string' && v.trim()) {
-                try { v = JSON.parse(v); } catch (_) {
-                    v = v.split(/\r?\n|\s*\|\s*/).map(x => x.trim()).filter(Boolean);
-                }
-            }
-            if (!Array.isArray(v) && v && typeof v === 'object') v = Object.keys(v).sort().map(k => v[k]);
-            if (!Array.isArray(v) && Array.isArray(fallbackValue)) v = fallbackValue;
-            if (!Array.isArray(v)) return [];
-            return v.map(x => {
-                if (x && typeof x === 'object') return String(x.label ?? x.text ?? x.title ?? x.value ?? '');
-                return String(x ?? '');
-            }).filter(x => x !== '');
-        }
-
-        function normalizeAttemptQuestion(raw, index, testKind) {
-            const q = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-            const rawType = String(q.type ?? q.questionType ?? q.answerType ?? q.format ?? '').trim().toLowerCase();
-            const typeKey = rawType.replace(/[\s_-]+/g, '');
-            const aliases = {
-                info:'info', information:'info', infoblock:'info', 'інформаційнийблок':'info',
-                code:'code', coding:'code', programming:'code', program:'code', 'кодування':'code',
-                single:'single', singlechoice:'single', singleanswer:'single', onecorrect:'single', radio:'single', 'однаправильна':'single',
-                multiple:'multiple', multiplechoice:'multiple', multi:'multiple', multiselect:'multiple', checkbox:'multiple', 'декількаправильних':'multiple',
-                text:'text', textanswer:'text', freetext:'text', written:'text', essay:'text', shortanswer:'text', textarea:'text', 'текстовавідповідь':'text',
-                date:'date', dateinput:'date', 'введеннядати':'date',
-                matching:'matching', match:'matching', correspondence:'matching', pairmatching:'matching', 'розставитивідповіді':'matching'
-            };
-            let type = aliases[typeKey] || '';
-            const optionsSource = [q.options, q.optionsJson, q.answerOptions, q.answers, q.choices, q.variants, q.optionsList]
-                .find(v => Array.isArray(v) ? v.length > 0 : (v && typeof v === 'object') || (typeof v === 'string' && v.trim()));
-            const matchSource = [q.matchItems, q.matchItemsJson, q.leftItems, q.itemsToMatch]
-                .find(v => Array.isArray(v) ? v.length > 0 : (v && typeof v === 'object') || (typeof v === 'string' && v.trim()));
-            const options = parseQuestionDisplayList(optionsSource, []);
-            const matchItems = parseQuestionDisplayList(matchSource, []);
-            if (!type) {
-                if (matchItems.length) type = 'matching';
-                else if (String(q.referenceCode || '').trim() || String(q.inputFormat || '').trim()) type = 'code';
-                else if (options.length) type = 'single';
-                else type = 'text';
-            }
-            if ((type === 'single' || type === 'multiple') && !options.length) type = 'text';
-            if (type === 'matching' && (!matchItems.length || options.length < 1)) type = 'text';
-            const titleValue = q.title ?? q.questionTitle ?? q.question ?? q.prompt ?? q.name ?? q.statement ?? '';
-            const descriptionValue = q.description ?? q.body ?? q.content ?? q.text ?? q.taskText ?? '';
-            return {
-                ...q,
-                id: q.id === undefined || q.id === null || q.id === '' ? `question_${index + 1}` : q.id,
-                title: String(titleValue || (descriptionValue ? 'Завдання' : `Питання ${index + 1}`)),
-                description: String(descriptionValue || ''),
-                imageUrl: String(q.imageUrl ?? q.image ?? ''),
-                type, options, matchItems,
-                tabName: testKind === 'task' ? 'Завдання' : String(q.tabName ?? q.tab ?? 'Основний розділ'),
-                points: Number(q.points ?? q.maxScore ?? q.score ?? 0) || 0
-            };
-        }
-
-        async function startTestSession(testId, isPreview = false, testPassword = "") {
+async function startTestSession(testId, isPreview = false, testPassword = "") {
             let restoredAnswers = {};
             let restoredAntiCheatWarnings = 0;
             let test = null;
@@ -2314,9 +2256,9 @@
                 test = testId;
             } else {
                 const requested = (testId && typeof testId === "object")
-                    ? testId : (testsDatabase.find(t => String(t.id) === String(testId)) ||
+                    ? testId : (testsDatabase.find(t => t.id === testId) ||
                         (String(testId) === String(pendingPasswordTestId) ? {id:String(testId),title:document.getElementById('test-password-title').textContent} : null));
-                if (!requested) { showNotification("Роботу не знайдено. Оновіть каталог."); return false; }
+                if (!requested) { showNotification("Тест не знайдено. Оновіть каталог."); return false; }
                 if (requested.id === DEMO_TEST_ID && requested.kind === "olympiad") {
                     test = requested;
                 } else {
@@ -2333,13 +2275,14 @@
                             setTimeout(() => document.getElementById('test-password-input').focus(), 40);
                             return false;
                         }
-                        if (!started.test || !Array.isArray(started.test.questions)) {
-                            throw new Error("Сервер не повернув питання. Перевірте, що Apps Script розгорнуто з останньою версією script.gs.");
-                        }
+                        if (!started.test || !Array.isArray(started.test.questions)) throw new Error("Сервер не повернув питання. Оновіть розгортання Apps Script.");
                         window.currentAttemptId = started.attemptId;
                         restoredAnswers = started.answers && typeof started.answers === "object" ? started.answers : {};
                         restoredAntiCheatWarnings = Number(started.antiCheatWarnings) || 0;
                         test = started.test;
+                        if (started.resumed) showNotification(started.expired
+                            ? "Дедлайн уже минув. Збережені відповіді зараз будуть автоматично оцінені."
+                            : "Відновлено незавершене проходження зі збереженими відповідями.");
                     } catch (err) {
                         const message = err.message || "Не вдалося розпочати проходження.";
                         if (testPassword && !document.getElementById('modal-test-password').classList.contains('hidden')) {
@@ -2356,50 +2299,44 @@
                 showNotification("Сервер не передав список питань для цієї роботи.");
                 return false;
             }
-            test.kind = String(test.kind || "test").trim().toLowerCase();
-            test.questions = test.questions
-                .filter(q => q && typeof q === "object" && !Array.isArray(q))
-                .map((q, i) => normalizeAttemptQuestion(q, i, test.kind));
+            test.kind = String(test.kind || "test").toLowerCase();
+            test.questions = test.questions.filter(q => q && typeof q === "object" && !Array.isArray(q));
             if (!test.questions.length) {
-                showNotification("У цій роботі немає завантажених питань. Перевірте, чи збережені рядки в аркуші Questions.");
+                showNotification("У цій роботі немає збережених питань. Перевірте її в конструкторі.");
                 return false;
             }
-
-            // Rebuild sections from the actual questions; never let stale tabs or an old index
-            // point beyond the available question array.
+            // Normalize IDs and tab names before navigation; do not rely on stale metadata
+            // returned by an older deployment or on a tab label that no longer exists.
+            test.questions = test.questions.map((q, i) => ({
+                ...q,
+                id: q.id === undefined || q.id === null || q.id === "" ? "question_" + (i + 1) : q.id,
+                tabName: test.kind === "task" ? "Завдання" : String(q.tabName || "Основний розділ")
+            }));
+            const questionTabs = [...new Set(test.questions.map(q => q.tabName))];
+            test.tabs = test.kind === "task" ? ["Завдання"] : (questionTabs.length ? questionTabs : ["Основний розділ"]);
             currentQuestionIndex = 0;
-            const actualTabs = [...new Set(test.questions.map(q => String(q.tabName || (test.kind === 'task' ? 'Завдання' : 'Основний розділ'))))];
-            test.tabs = test.kind === 'task' ? ['Завдання'] : (actualTabs.length ? actualTabs : ['Основний розділ']);
-            test.questions = test.questions.map(q => ({...q, tabName: test.kind === 'task' ? 'Завдання' : String(q.tabName || test.tabs[0])}));
 
             activeTest = test;
             window.activeTest = activeTest;
-            userAnswers = restoredAnswers || {};
-            window.bestCode = {};
-            window.flagged = new Set();
+            userAnswers = restoredAnswers; window.bestCode = {}; window.flagged = new Set();
             isPreviewSession = isPreview;
             window.isPreviewSession = isPreviewSession;
-            activeTabName = test.tabs[0];
+            activeTabName = test.tabs[0] || (test.kind === "task" ? "Завдання" : "Основний розділ");
 
-            const titleNode = document.getElementById('active-test-title')?.querySelector('span');
-            if (titleNode) titleNode.innerText = test.title || "Без назви";
-            const totalNode = document.getElementById('total-q-count');
-            if (totalNode) totalNode.innerText = test.questions.length;
-            const isPracticeTask = test.kind === 'task';
-            const topHint = document.querySelector('#section-test .test-topbar p');
-            if (topHint) topHint.textContent = isPracticeTask ? 'Одна практична задача · можна повторювати без обмежень' : `Питання 1 з ${test.questions.length}`;
-            const finishBtn = document.getElementById('btn-finish');
-            if (finishBtn) finishBtn.innerHTML = isPracticeTask ? '<i class="fa-solid fa-check"></i> Завершити практику' : '<i class="fa-solid fa-check-double"></i> Завершити роботу';
-            document.getElementById('preview-mode-badge')?.classList.toggle('hidden', !isPreview);
-            document.getElementById('live-mode-badge')?.classList.toggle('hidden', isPreview);
-
+            document.getElementById('active-test-title').querySelector('span').innerText = test.title || "Без назви";
+            document.getElementById('total-q-count').innerText = test.questions.length;
+            const isPracticeTask=test.kind==='task';
+            const topHint=document.querySelector('#section-test .test-topbar p');
+            if(topHint) topHint.textContent=isPracticeTask?'Одна практична задача · можна повторювати без обмежень':`Питання ${currentQuestionIndex+1} з ${test.questions.length}`;
+            document.getElementById('btn-finish').innerHTML=isPracticeTask?'<i class="fa-solid fa-check"></i> Завершити практику':'<i class="fa-solid fa-check-double"></i> Завершити олімпіаду';
+            document.getElementById('preview-mode-badge').classList.toggle('hidden', !isPreview);
+            document.getElementById('live-mode-badge').classList.toggle('hidden', isPreview);
             showSection('test');
             if (!isPracticeTask && window.__startAntiCheat) window.__startAntiCheat(restoredAntiCheatWarnings);
             else if (window.__stopAntiCheat) window.__stopAntiCheat();
             startLiveTimer();
             renderInTestTabs();
-            renderPills();
-            renderQuestion();
+            selectInTestTab(activeTabName);
             return true;
         }
 
@@ -2498,28 +2435,30 @@
             });
         }
 
-        function selectInTestTab(tabName) {
+function selectInTestTab(tabName) {
             if (!activeTest || !Array.isArray(activeTest.questions) || !activeTest.questions.length) {
-                currentQuestionIndex = 0;
                 renderQuestion();
                 return;
             }
-            activeTabName = String(tabName || (activeTest.tabs && activeTest.tabs[0]) || (activeTest.kind === 'task' ? 'Завдання' : 'Основний розділ'));
+            activeTabName = String(tabName || (activeTest.tabs && activeTest.tabs[0]) || "Основний розділ");
+            renderInTestTabs();
+
             const tabQuestions = getTabQuestions();
             const firstQuestion = tabQuestions[0] || activeTest.questions[0];
             const firstGlobalIdx = activeTest.questions.indexOf(firstQuestion);
             currentQuestionIndex = firstGlobalIdx >= 0 ? firstGlobalIdx : 0;
-            renderInTestTabs();
+
             renderPills();
             renderQuestion();
         }
 
-        function getTabQuestions() {
+function getTabQuestions() {
             if (!activeTest || !Array.isArray(activeTest.questions)) return [];
             const questions = activeTest.questions;
-            const defaultTab = activeTest.kind === 'task' ? 'Завдання' : ((activeTest.tabs && activeTest.tabs[0]) || 'Основний розділ');
+            const defaultTab = activeTest.tabs && activeTest.tabs.length > 0 ? activeTest.tabs[0] : "Основний розділ";
             const selectedTab = String(activeTabName || defaultTab);
             const matching = questions.filter(q => String(q.tabName || defaultTab) === selectedTab);
+            // A stale/mismatched tab label must not make a real work look empty.
             return matching.length ? matching : questions;
         }
 
@@ -2556,22 +2495,19 @@
             return ans !== null && ans !== "" && ans !== undefined;
         }
 
-        function renderQuestion() {
+function renderQuestion() {
             const container = document.getElementById('question-card-container');
             if (!container) return;
             const questions = activeTest && Array.isArray(activeTest.questions) ? activeTest.questions : [];
             if (!questions.length) {
-                container.innerHTML = '<div class="w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm"><b>Питання не завантажені.</b><p class="mt-2">Сервер не передав питання для цієї роботи. Перевірте аркуш Questions у Google Sheets.</p></div>';
+                container.innerHTML = '<div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm"><b>Питання не завантажені.</b><p class="mt-2">Сервер не передав дані питань для цієї роботи. Оновіть сторінку або перевірте аркуш Questions у Google Sheets.</p></div>';
                 return;
             }
-            if (!Number.isInteger(currentQuestionIndex) || currentQuestionIndex < 0 || currentQuestionIndex >= questions.length) currentQuestionIndex = 0;
+            if (!Number.isInteger(currentQuestionIndex) || currentQuestionIndex < 0 || currentQuestionIndex >= questions.length) {
+                currentQuestionIndex = 0;
+            }
             const q = questions[currentQuestionIndex];
-            if (!q || typeof q !== 'object') {
-                container.innerHTML = '<div class="w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm"><b>Не вдалося відкрити питання.</b><p class="mt-2">Індекс питання було скинуто. Натисніть «Далі» або поверніться до списку.</p></div>';
-                return;
-            }
-            const currentIndexNode = document.getElementById('current-q-index');
-            if (currentIndexNode) currentIndexNode.innerText = currentQuestionIndex + 1;
+            document.getElementById('current-q-index').innerText = currentQuestionIndex + 1;
 
             const typeNames = {
                 'info': 'Інформаційний блок',
@@ -2589,7 +2525,7 @@
                         <span class="text-xs font-bold theme-badge px-3 py-1 rounded-full">${activeTest.kind==='task'?'Практична задача':`${escapeHtml(typeNames[q.type] || 'Питання')} • ${escapeHtml(q.tabName || 'Загальний')}`}</span>
                         <span class="text-xs theme-text-secondary font-semibold"><i class="fa-solid fa-star text-amber-400 mr-1"></i>${q.points || 0} Балів</span>
                     </div>
-                    <h3 class="text-xl md:text-2xl font-bold leading-snug">${escapeHtml(q.title)}</h3>
+                    <h3 class="text-xl md:text-2xl font-bold leading-snug">${escapeHtml(q.title || 'Питання без назви')}</h3>
                     ${q.description ? `<p class="text-sm theme-text-secondary leading-relaxed">${escapeHtml(q.description)}</p>` : ''}
                     ${q.imageUrl ? `<div class="pt-2">${mediaHtml(q.imageUrl, false)}</div>` : ''}
                 </div>
@@ -2662,12 +2598,11 @@
             }
             else if (q.type === 'multiple') {
                 html += `<div class="space-y-3 pt-2">`;
-                const ansArr = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
                 (q.options || []).forEach((opt, idx) => {
-                    const isChecked = ansArr.includes(idx);
+                    const isChecked = Array.isArray(userAnswers[q.id]) && userAnswers[q.id].includes(idx);
                     html += `
                         <label onclick="toggleMultipleChoice(${jsString(q.id)}, ${idx})" class="p-4 rounded-xl border theme-border theme-bg-card hover:border-sky-400 cursor-pointer flex items-center gap-3 transition-all ${isChecked ? 'ring-2 ring-sky-500 theme-accent-bg-light' : ''}">
-                            <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-4 h-4 rounded text-sky-600">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} class="w-4 h-4 text-sky-600">
                             <span class="text-sm font-medium">${escapeHtml(opt)}</span>
                         </label>
                     `;
@@ -2675,22 +2610,21 @@
                 html += `</div>`;
             }
             else if (q.type === 'matching') {
-                const userMap = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
-                html += `<div class="space-y-3 pt-2">`;
-                (q.matchItems || []).forEach((item, itemIdx) => {
-                    const selected = userMap[itemIdx] === null || userMap[itemIdx] === undefined ? "" : String(userMap[itemIdx]);
-                    html += `
-                        <label class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,1fr)] gap-2 sm:gap-4 items-center p-3 rounded-xl border theme-border theme-bg-card">
-                            <span class="text-sm font-semibold">${itemIdx + 1}. ${escapeHtml(item)}</span>
-                            <select onchange="setMatchingChoice(${jsString(q.id)}, ${itemIdx}, this.value)"
-                                class="w-full p-3 rounded-lg border theme-border theme-bg-main text-sm font-semibold">
-                                <option value="">— Оберіть відповідь —</option>
-                                ${(q.options || []).map((opt, optIdx) => `<option value="${optIdx}" ${selected === String(optIdx) ? 'selected' : ''}>${String.fromCharCode(97 + optIdx)}. ${escapeHtml(opt)}</option>`).join('')}
-                            </select>
-                        </label>
-                    `;
-                });
-                html += `</div>`;
+                const items = q.matchItems || [];
+                const selected = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
+                html += `
+                    <div class="space-y-3 pt-2">
+                        ${items.map((item, idx) => `
+                            <label class="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-xl border theme-border theme-bg-card">
+                                <span class="text-sm font-medium flex-1">${escapeHtml(item)}</span>
+                                <select onchange="setMatchingChoice(${jsString(q.id)}, ${idx}, this.value)" class="w-full sm:w-auto sm:min-w-48 p-2.5 rounded-lg border theme-border theme-bg-card text-sm">
+                                    <option value="">Оберіть відповідь…</option>
+                                    ${(q.options || []).map((opt, optIdx) => `<option value="${optIdx}" ${Number(selected[idx]) === optIdx ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+                                </select>
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
             }
             else if (q.type === 'text') {
                 const val = userAnswers[q.id] || '';
@@ -5172,8 +5106,13 @@
       </div>
       <div id="gl-banner" class="hidden text-[11px] px-3 py-2 bg-amber-500/15 text-amber-600"></div>
       <div class="p-2 flex gap-2 text-xs font-bold">
-        <button id="gl-m-std" class="flex-1 py-2 rounded-xl border theme-border">Glober 1.0 · від 1🔑</button>
-        <button id="gl-m-deep" class="flex-1 py-2 rounded-xl border theme-border">Glober Deep AI 1.1 · від <span id="gl-cost">1</span>🔑</button>
+        <button id="gl-m-std" class="flex-1 py-2 rounded-xl border theme-border">Glober AI 1.0 · від 1🔑</button>
+        <button id="gl-m-deep" class="flex-1 py-2 rounded-xl border theme-border">Glober Deep AI 1.1 · від <span id="gl-cost">3</span>🔑</button>
+      </div>
+      <div id="gl-chatbar" class="px-2 py-2 flex gap-2 border-b theme-border">
+        <select id="gl-chat-select" class="min-w-0 flex-1 p-2 rounded-xl border theme-border theme-bg-card text-xs" aria-label="Історія чатів"></select>
+        <button id="gl-chat-new" class="px-3 py-2 rounded-xl border theme-border text-xs font-bold">＋ Чат</button>
+        <button id="gl-chat-delete" class="px-3 py-2 rounded-xl border theme-border text-xs">Видалити</button>
       </div>
       <div id="gl-msgs" class="flex-1 overflow-y-auto p-3 space-y-2 text-sm"></div>
       <div id="gl-status" class="px-3 pb-1 text-[11px] theme-accent-color font-bold min-h-[1rem]"></div>
@@ -5303,7 +5242,47 @@
             const t = document.createElement("div"); t.className = "gl-tools"; t.innerHTML = '<button type="button" data-act="msgcp">📋 Копіювати</button><button type="button" data-act="msgmd">⬇ .md</button>'; d.appendChild(t);
         }
         msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+        if (chatReady && role !== "system") {
+            const c = glChats.find(x => x.id === glCurrentChat);
+            if (c) { c.items.push({ role: role === "bot" ? "assistant" : role, content: String(text).slice(0,20000) }); c.items = c.items.slice(-60);
+                if (role === "user" && c.title === "Новий чат") c.title = String(text).replace(/\s+/g," ").slice(0,42) || "Новий чат";
+                c.updated = Date.now(); saveGlChats(); renderGlChats(); }
+        }
     }
+    let glChats = [], glCurrentChat = "", chatReady = false;
+    const GL_CHAT_KEY = "artesolymp_glober_chats_v1";
+    function saveGlChats() { try { localStorage.setItem(GL_CHAT_KEY, JSON.stringify(glChats.slice(-30))); } catch (_) {} }
+    function renderGlChats() {
+        const sel = $("gl-chat-select"); if (!sel) return;
+        sel.innerHTML = glChats.slice().sort((a,b)=>b.updated-a.updated).map(c => `<option value="${c.id}" ${c.id===glCurrentChat?"selected":""}>${String(c.title||"Новий чат").replace(/[&<>"]/g,"").slice(0,42)}</option>`).join("");
+    }
+    function newGlChat() {
+        const c = { id: "c"+Date.now(), title: "Новий чат", updated: Date.now(), items: [] };
+        glChats.push(c); glCurrentChat = c.id; history = []; msgs.innerHTML = ""; saveGlChats(); renderGlChats();
+        chatReady = true;
+        add("bot", mode === "deep" ? "Вітаю! Я Glober Deep AI 1.1. Можу залучати спеціалістів і виконувати складні завдання." : "Вітаю! Я Glober AI 1.0. Постав запитання або дай завдання.");
+    }
+    function loadGlChat(id) {
+        const c = glChats.find(x=>x.id===id); if (!c) return;
+        chatReady=false; glCurrentChat=id; history=[]; msgs.innerHTML="";
+        c.items.forEach(x=>{ add(x.role==="assistant"?"bot":x.role,x.content); if (x.role==="user"||x.role==="assistant") history.push({role:x.role,content:x.content}); });
+        history=history.slice(-12); chatReady=true; renderGlChats();
+    }
+    function initGlChats() {
+        try { glChats=JSON.parse(localStorage.getItem(GL_CHAT_KEY)||"[]"); if(!Array.isArray(glChats)) glChats=[]; } catch(_){glChats=[];}
+        chatReady=false;
+        if (!glChats.length) newGlChat();
+        else loadGlChat(glChats.slice().sort((a,b)=>b.updated-a.updated)[0].id);
+        chatReady=true; renderGlChats();
+    }
+    $("gl-chat-new").onclick = () => { if(!busy) newGlChat(); };
+    $("gl-chat-select").onchange = e => { if(!busy) loadGlChat(e.target.value); };
+    $("gl-chat-delete").onclick = () => {
+        if(busy) return;
+        glChats=glChats.filter(x=>x.id!==glCurrentChat);
+        if(!glChats.length) newGlChat(); else loadGlChat(glChats.slice().sort((a,b)=>b.updated-a.updated)[0].id);
+        saveGlChats(); renderGlChats();
+    };
     const status = t => { $("gl-status").textContent = t || ""; };
     function minsTo(iso) { return Math.max(1, Math.ceil((new Date(iso) - Date.now()) / 60000)); }
     function paint() {
@@ -5326,12 +5305,7 @@
         if (!requireLogin()) return;
         $("gl-panel").classList.remove("hidden"); refresh();
         clearInterval(tick); tick = setInterval(paint, 30000);
-        if (!msgs.children.length) { add("bot", "Привіт! Я Glober AI 🤖 Обери модель: Glober 1.0 або Glober Deep AI 1.1."); callHistory(); }
-    }
-    async function callHistory() {
-        try { const r=await apiRequest("globerHistory"); history=Array.isArray(r.history)?r.history:[];
-            history.forEach(m=>add(m.role==="assistant"?"bot":"user",m.content));
-        } catch(e) { /* новий акаунт або ще не створена історія */ }
+        if (!msgs.children.length) add("bot", "Привіт! Я Glober AI 🤖 Standard — швидка відповідь, Glober Deep AI 1.1 — окремий багатокроковий режим із власним планувальником, спеціалістами та виконавцем.");
     }
     $("gl-fab").onclick = () => { if (!requireLogin()) return; window.showSection("glober"); open(); };
     $("gl-close").innerHTML = "← Назад";
@@ -5370,7 +5344,7 @@
             }
             if (r.wallet) wallet = r.wallet;
             add("bot", r.reply);
-            if (r.usage) { const n = document.createElement("div"); n.className = "text-[10px] opacity-60 mt-1"; n.textContent = "🧮 " + r.usage.tokens.toLocaleString("uk-UA") + " токенів → " + r.usage.keys + " 🔑" + (r.usage.short ? " · швидке завершення" : ""); msgs.lastElementChild.appendChild(n); }
+            if (r.usage) { const n = document.createElement("div"); n.className = "text-[10px] opacity-60 mt-1"; n.textContent = "Витрачено " + r.usage.keys + " 🔑" + (r.usage.short ? " · швидке завершення" : ""); msgs.lastElementChild.appendChild(n); }
             if (!r.blocked && !r.penalty) { history.push({ role: "user", content: text }, { role: "assistant", content: r.reply }); history = history.slice(-12); }
         } catch (e) { add("bot", "⚠️ " + (e.message || "Помилка.")); await refresh(); }
         finally { busy = false; $("gl-send").disabled = false; status(""); paint(); }
@@ -5738,10 +5712,9 @@
         const statCards = [["Користувачі",stats.users], ["Активні акаунти",stats.enabledUsers], ["Опубліковані тести",stats.tests], ["Проходження",stats.attempts], ["Активні проходження",stats.activeAttempts], ["Класи",stats.classes], ["Групи",stats.groups], ["Канали",stats.channels], ["Запрошення",stats.pendingInvites], ["Запити вчителя",stats.teacherRequests]];
         const badgeOptions = [["","Без статусу"],["admin","Адміністратор"],["teacher","Вчитель"],["guest","Гість"],["active","Активний"],["warn","Попередження"],["winner","Переможець"],["tester","Тестувальник"],["banned","Заблокований"]];
         body().innerHTML = `<div class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-black text-xl">🛡 Центр адміністрування ArTesolymp</div><div class="text-xs theme-text-secondary">Керування акаунтами, класами, приватними спільнотами та скаргами.</div></div><button id="adm-refresh" class="${btn}">↻ Оновити дані</button></div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-black text-xl">🛡 Центр адміністрування ArTesolymp</div><div class="text-xs theme-text-secondary">Керування акаунтами, класами, приватними спільнотами та скаргами.</div></div><button id="adm-refresh" class="${btn}">↻ Оновити дані</button><button id="adm-grant-all" class="${btn}">🎁 Видати всім</button></div>
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">${statCards.map(x => `<div class="p-3 rounded-xl border theme-border"><div class="text-xl font-black tabular-nums">${Number(x[1])||0}</div><div class="text-[11px] theme-text-secondary">${esc(x[0])}</div></div>`).join("")}</div>
-          <section class="rounded-2xl border theme-border p-3 space-y-2"><div class="font-extrabold">🎁 Масова видача бонусів</div><div class="grid grid-cols-2 gap-2"><label class="text-xs">Ключи<input id="adm-all-keys" type="number" min="0" max="100000" value="0" class="${inp}"></label><label class="text-xs">Геми<input id="adm-all-gems" type="number" min="0" max="1000000" value="0" class="${inp}"></label></div><button id="adm-grant-all" class="${btn} theme-btn-primary">Надіслати всім користувачам</button></section>
-          <section class="rounded-2xl border theme-border p-3 space-y-2"><div class="font-extrabold">👤 Облікові записи (${r.users.length} останніх, до 250)</div><input id="adm-search" class="${inp}" placeholder="Пошук за ім’ям, поштою або ID…"><div id="adm-users" class="space-y-2">${r.users.map(x => `<div class="adm-user p-3 rounded-xl border theme-border space-y-2" data-search="${esc((x.name+" "+x.email+" "+x.userId).toLowerCase())}"><div class="flex flex-wrap justify-between gap-1"><b class="break-words">${esc(x.name)}</b><span class="text-[11px] theme-text-secondary break-all">${esc(x.userId)}</span></div><div class="text-xs theme-text-secondary break-all">${esc(x.email)}</div>${x.requestedRole === "Учитель" ? `<div class="text-xs text-amber-600 font-bold">⏳ Очікує підтвердження ролі вчителя</div>` : ""}${x.userId === me.profile.userId ? `<div class="text-xs theme-text-secondary">Поточний адміністратор — захищений від зміни через цю панель.</div>` : `<div class="grid sm:grid-cols-5 gap-2"><label class="text-[11px]">Статус<select data-adm-badge="${esc(x.userId)}" class="${inp}">${badgeOptions.map(v => `<option value="${v[0]}" ${x.badge===v[0]?"selected":""}>${v[1]}</option>`).join("")}</select></label><label class="text-[11px]">Примітка до статусу<input data-adm-note="${esc(x.userId)}" maxlength="40" class="${inp}" value="${esc(x.badgeNote || "")}" placeholder="До 40 символів"></label><label class="text-[11px]">Роль<select data-adm-role="${esc(x.userId)}" class="${inp}"><option value="Учень" ${x.role==="Учень"?"selected":""}>Учень</option><option value="Учитель" ${x.role==="Учитель"?"selected":""}>Учитель</option><option value="Олімпієць" ${x.role==="Олімпієць"?"selected":""}>Олімпієць</option></select></label><label class="text-[11px] flex items-center gap-2"><input data-adm-disabled="${esc(x.userId)}" type="checkbox" ${x.disabled?"checked":""}> Вимкнено</label><button data-adm-save="${esc(x.userId)}" class="${btn} theme-btn-primary self-end">Зберегти</button><label class="text-[11px]">Додати ключі<input data-adm-keys="${esc(x.userId)}" type="number" min="0" max="100000" value="0" class="${inp}"></label><label class="text-[11px]">Додати гемі<input data-adm-gems="${esc(x.userId)}" type="number" min="0" max="1000000" value="0" class="${inp}"></label><button data-adm-grant="${esc(x.userId)}" class="${btn} theme-btn-primary self-end">🎁 Надіслати</button></div>`}</div>`).join("") || "<div class='theme-text-secondary'>Користувачів немає.</div>"}</div><div class="text-[11px] theme-text-secondary">Зміна ролі не робить користувача адміністратором. Адмін-статус задається окремо через badge або ADMIN_EMAILS.</div></section>
+          <section class="rounded-2xl border theme-border p-3 space-y-2"><div class="font-extrabold">👤 Облікові записи (${r.users.length} останніх, до 250)</div><input id="adm-search" class="${inp}" placeholder="Пошук за ім’ям, поштою або ID…"><div id="adm-users" class="space-y-2">${r.users.map(x => `<div class="adm-user p-3 rounded-xl border theme-border space-y-2" data-search="${esc((x.name+" "+x.email+" "+x.userId).toLowerCase())}"><div class="flex flex-wrap justify-between gap-1"><b class="break-words">${esc(x.name)}</b><span class="text-[11px] theme-text-secondary break-all">${esc(x.userId)}</span></div><div class="text-xs theme-text-secondary break-all">${esc(x.email)}</div>${x.requestedRole === "Учитель" ? `<div class="text-xs text-amber-600 font-bold">⏳ Очікує підтвердження ролі вчителя</div>` : ""}${x.userId === me.profile.userId ? `<div class="text-xs theme-text-secondary">Поточний адміністратор — захищений від зміни через цю панель.</div>` : `<div class="grid sm:grid-cols-5 gap-2"><label class="text-[11px]">Статус<select data-adm-badge="${esc(x.userId)}" class="${inp}">${badgeOptions.map(v => `<option value="${v[0]}" ${x.badge===v[0]?"selected":""}>${v[1]}</option>`).join("")}</select></label><label class="text-[11px]">Примітка до статусу<input data-adm-note="${esc(x.userId)}" maxlength="40" class="${inp}" value="${esc(x.badgeNote || "")}" placeholder="До 40 символів"></label><label class="text-[11px]">Роль<select data-adm-role="${esc(x.userId)}" class="${inp}"><option value="Учень" ${x.role==="Учень"?"selected":""}>Учень</option><option value="Учитель" ${x.role==="Учитель"?"selected":""}>Учитель</option><option value="Олімпієць" ${x.role==="Олімпієць"?"selected":""}>Олімпієць</option></select></label><label class="text-[11px] flex items-center gap-2"><input data-adm-disabled="${esc(x.userId)}" type="checkbox" ${x.disabled?"checked":""}> Вимкнено</label><button data-adm-save="${esc(x.userId)}" class="${btn} theme-btn-primary self-end">Зберегти</button><div class="sm:col-span-5 grid grid-cols-3 gap-2 pt-2 border-t theme-border"><label class="text-[11px]">Видати ключі<input data-adm-key-amount="${esc(x.userId)}" type="number" min="1" max="1000000" placeholder="Кількість" class="${inp}"></label><label class="text-[11px]">Видати гемі<input data-adm-gem-amount="${esc(x.userId)}" type="number" min="1" max="1000000" placeholder="Кількість" class="${inp}"></label><button data-adm-grant="${esc(x.userId)}" title="Заповніть лише одне поле: ключі або гемі" class="${btn} self-end">🎁 Надіслати</button></div></div>`}</div>`).join("") || "<div class='theme-text-secondary'>Користувачів немає.</div>"}</div><div class="text-[11px] theme-text-secondary">Зміна ролі не робить користувача адміністратором. Адмін-статус задається окремо через badge або ADMIN_EMAILS.</div></section>
           <section class="rounded-2xl border theme-border p-3 space-y-2"><div class="font-extrabold">👥 Приватні групи та канали (${r.communities.length})</div>${r.communities.map(x => `<div class="p-2 rounded-xl border theme-border flex flex-wrap items-center gap-2"><div class="flex-1 min-w-0"><b>${x.kind==="channel"?"📣":"👥"} ${esc(x.name)}</b><div class="text-[11px] theme-text-secondary">Власник: ${esc(x.owner)} · ${x.members} учасн. · ${x.hasPassword?"🔐 пароль":"без пароля"}</div><div class="text-[10px] opacity-60 break-all">${esc(x.communityId)}</div></div><button data-adm-community-enter="${esc(x.communityId)}" class="${btn} theme-btn-primary">Увійти без запиту</button><button data-adm-community-delete="${esc(x.communityId)}" class="${btn} text-red-500">Видалити</button></div>`).join("") || "<div class='text-xs theme-text-secondary'>Спільнот ще немає.</div>"}</section>
           <section class="rounded-2xl border theme-border p-3 space-y-2"><div class="font-extrabold">🏫 Класи (${r.classes.length})</div>${r.classes.map(x => `<div class="p-2 rounded-xl border theme-border flex flex-wrap items-center gap-2"><div class="flex-1 min-w-0"><b>${esc(x.name)}</b><div class="text-[11px] theme-text-secondary">Власник: ${esc(x.owner)} · ${x.members} учасн. · код ${esc(x.code)}</div><div class="text-[10px] opacity-60 break-all">${esc(x.classId)}</div></div><button data-adm-class-enter="${esc(x.classId)}" class="${btn} theme-btn-primary">Увійти без запиту</button><button data-adm-class-delete="${esc(x.classId)}" class="${btn} text-red-500">Видалити</button></div>`).join("") || "<div class='text-xs theme-text-secondary'>Класів ще немає.</div>"}</section>
           <section class="rounded-2xl border theme-border p-3 space-y-2"><div class="font-extrabold">🚩 Черга скарг (${reports.length})</div>${reports.map(x => `<div class="p-2 rounded-xl border theme-border text-xs space-y-1"><div><b>${esc(x.targetType)}</b> · ${esc(x.reason)} · від ${esc(x.reporter || "користувач")}</div>${x.quote?`<div class="p-1.5 rounded theme-accent-bg-light">${esc(x.quote)}</div>`:""}${x.text?`<div>${esc(x.text)}</div>`:""}<div class="flex gap-2"><button data-adm-report="${esc(x.reportId)}" data-status="done" class="${btn}">✅ Розглянуто</button><button data-adm-report="${esc(x.reportId)}" data-status="rejected" class="${btn}">Відхилити</button></div></div>`).join("") || "<div class='text-xs theme-text-secondary'>Нових скарг немає.</div>"}</section>
@@ -5749,24 +5722,35 @@
         const search = $("adm-search");
         search.oninput = () => { const q = search.value.trim().toLowerCase(); body().querySelectorAll(".adm-user").forEach(x => x.classList.toggle("hidden", !!q && !x.dataset.search.includes(q))); };
         $("adm-refresh").onclick = () => admin().catch(e => toast(e.message));
+        $("adm-grant-all").onclick = async () => {
+            const kind = prompt("Що видати всім? Введіть keys або gems:", "keys");
+            if (!kind || !["keys","gems"].includes(kind)) return;
+            const amount = Number(prompt("Кількість для кожного користувача (1–1 000 000):", "1"));
+            if (!Number.isInteger(amount) || amount < 1 || amount > 1000000) return toast("Некоректна кількість.");
+            if (!confirm(`Видати ${amount} ${kind} кожному з усіх зареєстрованих користувачів (${r.users.length} показано у списку, видача охопить усіх)?`)) return;
+            await call("globerAdminGrant", { userId:"all", kind, amount });
+            toast("Видачу завершено."); return admin();
+        };
         body().onclick = async e => {
             const q = sel => e.target.closest(sel);
             try {
                 let b;
+                if ((b=q("[data-adm-grant]"))) {
+                    const id=b.dataset.admGrant, root=b.closest(".adm-user");
+                    const keys=root.querySelector(`[data-adm-key-amount="${CSS.escape(id)}"]`);
+                    const gems=root.querySelector(`[data-adm-gem-amount="${CSS.escape(id)}"]`);
+                    const keyN=Number(keys && keys.value), gemN=Number(gems && gems.value);
+                    if ((keyN>0 && gemN>0) || (keyN<=0 && gemN<=0)) return toast("Заповніть лише одне поле: ключі або гемі.");
+                    const kind=keyN>0 ? "keys" : "gems", amount=kind==="keys"?keyN:gemN;
+                    if (!Number.isInteger(amount) || amount<1 || amount>1000000) return toast("Вкажіть коректну кількість.");
+                    if (!confirm(`Видати користувачу ${amount} ${kind}?`)) return;
+                    await call("globerAdminGrant", { userId:id, kind, amount }); toast("Нагороду видано."); return admin();
+                }
                 if ((b=q("[data-adm-save]"))) {
                     const id=b.dataset.admSave, root=b.closest(".adm-user");
                     const badge=root.querySelector(`[data-adm-badge="${CSS.escape(id)}"]`), role=root.querySelector(`[data-adm-role="${CSS.escape(id)}"]`), disabled=root.querySelector(`[data-adm-disabled="${CSS.escape(id)}"]`), note=root.querySelector(`[data-adm-note="${CSS.escape(id)}"]`);
                     b.disabled=true; b.textContent="Збереження…";
                     await call("globerAdminSetUser", { userId:id, badge:badge.value, badgeNote:note ? note.value : "", role:role.value, disabled:disabled.checked }); toast("Акаунт оновлено."); return admin();
-                }
-                if ((b=q("[data-adm-grant]"))) {
-                    const id=b.dataset.admGrant, root=b.closest(".adm-user"), keys=Number(root.querySelector(`[data-adm-keys="${CSS.escape(id)}"]`).value)||0, gems=Number(root.querySelector(`[data-adm-gems="${CSS.escape(id)}"]`).value)||0;
-                    await call("globerAdminGrant",{userId:id,keys,gems}); toast("Бонуси надіслано користувачу."); return admin();
-                }
-                if ((b=q("#adm-grant-all"))) {
-                    const keys=Number($("adm-all-keys").value)||0, gems=Number($("adm-all-gems").value)||0;
-                    if(!confirm("Надіслати бонуси всім користувачам?")) return;
-                    const result=await call("globerAdminGrant",{keys,gems}); toast(`Бонуси надіслано: ${result.users} користувачів.`); return admin();
                 }
                 if ((b=q("[data-adm-community-enter]"))) {
                     const j=await call("globerAdminEnterCommunity", { communityId:b.dataset.admCommunityEnter });
