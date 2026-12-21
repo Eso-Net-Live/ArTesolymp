@@ -1209,7 +1209,7 @@
          * Інтеграція Google Apps Script:
          * Після оновлення серверного коду опублікуйте нову версію Web App.
          */
-        const API_URL = "https://script.google.com/macros/s/AKfycbyWKN8Vc8bJlv2BP6ls_oMEuw-j73N574JgVykXape66nHm3hOR0YK90mBIdF149Ykr/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbzmrheHIBD3vEq-iHftFjPA7JX0HRZSj8-FJm-IB1G9drucfM9Yq9hj4gqik3pTQcnZ/exec";
         const DEMO_TEST_ID = "demo-olympiad-tabs";
         let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
         let currentTheme = 'light-blue';
@@ -5275,6 +5275,7 @@
     "use strict";
     const $ = id => document.getElementById(id);
     const QKEY = "at_glober_queue";
+    const AI_IDENTITY_BUILD = "artesolymp-ai-identity-v4";
     const VALID_AI_MODES = ["std", "deep", "golub", "fischer", "werner"];
     const modeStoreKey = () => "at_glober_selected_mode:" + String(authToken || "guest").slice(0, 48);
     let mode = "std", outputFormat = "chat", fischerMode = "game", busy = false, wallet = null, history = [], tick = null;
@@ -5461,7 +5462,7 @@
         const about = {
           std: "Glober AI 1.0 — швидкий помічник платформи ArTesolymp.",
           deep: "Glober Deep 1.1 — команда агентів для складних багатокрокових завдань.",
-          golub: "Общительный собеседник и планировщик. Поможет разложить идеи по полочкам, составить план дел и спокойно обсудить любую тему.",
+          golub: "Golub Artem 1.0 — дружелюбный собеседник и планировщик со своей личностью и правилами.",
           fischer: "Любитель шахмат и спортивных стратегий. С ним можно сыграть партию бесплатно или разобрать тактику и ходы за ключи.",
           werner: "Инженер-практик. Разбирается в технике, электронике и логике устройств, помогает искать ошибки и составляет понятные схемы."
         };
@@ -5558,9 +5559,17 @@
                 }
             } else {
                 status(m === "fischer" ? (fishMode === "game" ? "Fischer грає партію…" : "Fischer аналізує позицію…") : "ШІ думає…");
-                r = await apiRequest("globerChat", { message: text, history, attachment: att, model: m, fischerMode: fishMode });
+                r = await apiRequest("globerChat", { message: text, history, attachment: att, model: m, fischerMode: fishMode, aiIdentityBuild: AI_IDENTITY_BUILD });
             }
             if (r.wallet) wallet = r.wallet;
+            if (fmtType === "chat" && m !== "deep" && !r.blocked && !r.penalty) {
+                const expected = ({std:"Glober AI 1.0",golub:"Golub Artem 1.0",fischer:"Fischer Ahmad 1.0",werner:"Werner Kamen 1.0"})[m] || "Glober AI 1.0";
+                if (r.aiIdentityBuild !== AI_IDENTITY_BUILD || r.modelId !== m || r.identity !== expected) {
+                    const got = r.identity || "нет метки версии (старый сервер)";
+                    add("bot", "⚠️ ПОДКЛЮЧЕНА СТАРАЯ ВЕРСИЯ СЕРВЕРА. Выбрано: " + expected + ". Сервер сообщил: " + got + ". Это означает, что API_URL в index.html ведёт на старое развертывание либо в Apps Script не опубликована новая версия. Пока сервер не обновлён, я не буду выдавать ответ от другой личности за ответ выбранного ИИ.");
+                    return;
+                }
+            }
             add("bot", r.reply);
             if (r.usage) { const n = document.createElement("div"); n.className = "text-[10px] opacity-60 mt-1"; n.textContent = "🧮 " + Number(r.usage.tokens || 0).toLocaleString("uk-UA") + " токенів → " + r.usage.keys + " 🔑" + (r.usage.free ? " · безкоштовна партія" : "") + (r.usage.short ? " · швидке завершення" : ""); msgs.lastElementChild.appendChild(n); }
             if (!r.blocked && !r.penalty) { history.push({ role: "user", content: text }, { role: "assistant", content: r.reply }); history = history.slice(-40); saveChatHistory(); }
