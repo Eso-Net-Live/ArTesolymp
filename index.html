@@ -1209,7 +1209,7 @@
          * Інтеграція Google Apps Script:
          * Після оновлення серверного коду опублікуйте нову версію Web App.
          */
-        const API_URL = "https://script.google.com/macros/s/AKfycbwcA9IIzgToACUpmKrydMjBJrTiHVf7kJjeM7MOdgUibpgfY1ZfOLViPMHT4zF0mkeO/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbzHr1Oer6KqLxJfcQNn3xvaWYh8B1TOkX5-VTB89hMoeGXVFJaNi3pEZ7K-PkweEhtt/exec";
         const DEMO_TEST_ID = "demo-olympiad-tabs";
         let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
         let currentTheme = 'light-blue';
@@ -5257,7 +5257,7 @@
     const AI_IDENTITY_BUILD = "artesolymp-ai-autograde-v9";
     const VALID_AI_MODES = ["std", "deep", "golub", "fischer", "werner"];
     const modeStoreKey = () => "at_glober_selected_mode:" + String(authToken || "guest").slice(0, 48);
-    let mode = "std", outputFormat = "chat", fischerMode = "game", busy = false, wallet = null, history = [], tick = null;
+    let mode = "std", outputFormat = "chat", fischerMode = "game", fischerSideChoice = "ask", busy = false, wallet = null, history = [], tick = null;
     try { const savedMode = localStorage.getItem(modeStoreKey()); if (VALID_AI_MODES.includes(savedMode)) mode = savedMode; } catch (_) {}
     const historyStoreKey = () => "at_glober_history_v2:" + String(authToken || "guest").slice(0, 48) + ":" + mode;
     const chatIdStoreKey = () => "at_glober_chat_id_v1:" + String(authToken || "guest").slice(0, 48) + ":" + mode;
@@ -5296,12 +5296,22 @@
         </label>
         <label id="gl-fischer-wrap" class="hidden block">Режим Fischer Ahmad
           <select id="gl-fischer-mode" class="mt-1 w-full p-2 rounded-xl border theme-border theme-bg-card text-xs">
-            <option value="game">Грати партію · безкоштовно</option>
+            <option value="game">Грати партію · вибір сторін · безкоштовно</option>
             <option value="analysis">Розбір / дебют / стратегія · від 2🔑</option>
           </select>
         </label>
         <div id="gl-model-about" class="text-[11px] font-normal theme-text-secondary leading-snug">Швидкий помічник платформи ArTesolymp.</div>
         <div class="text-[10px] font-normal theme-text-secondary">Єдина ставка: 1🔑 за 2000 токенів. Ціна моделі — мінімальна вартість запиту; партія Fischer безкоштовна.</div>
+      </div>
+      <div id="gl-fischer-side-panel" class="hidden px-3 pt-2">
+        <label class="block text-[11px] font-bold">Ким ти граєш у новій партії?
+          <select id="gl-fischer-side" class="mt-1 w-full p-2 rounded-xl border theme-border theme-bg-card text-xs">
+            <option value="ask">Нехай Fischer сам обере сторони</option>
+            <option value="white">Я граю білими</option>
+            <option value="black">Я граю чорними</option>
+          </select>
+        </label>
+        <div class="text-[10px] opacity-65 mt-1">Вибір фіксується для цього чату. Для нової партії створи новий чат.</div>
       </div>
       <div id="gl-msgs" class="flex-1 overflow-y-auto p-3 space-y-2 text-sm"></div>
       <div id="gl-status" class="px-3 pb-1 text-[11px] theme-accent-color font-bold min-h-[1rem]"></div>
@@ -5493,14 +5503,14 @@
           std: "Glober AI 1.0 — швидкий помічник платформи ArTesolymp.",
           deep: "Glober Deep 1.1 — команда агентів для складних багатокрокових завдань.",
           golub: "Golub Artem 1.0 — дружелюбный собеседник и планировщик со своей личностью и правилами.",
-          fischer: "Fischer Ahmad 1.0 — шахматист с отдельной памятью доски и истории ходов. Принимает FEN/PGN, сохраняет изменения и помогает анализировать партии.",
+          fischer: "Fischer Ahmad 1.0 — можна обрати свій колір або доручити вибір Fischer. Кожен хід перевіряється, історія партії зберігається.",
           werner: "Инженер-практик. Разбирается в технике, электронике и логике устройств, помогает искать ошибки и составляет понятные схемы."
         };
         $("gl-model-about").textContent = about[mode] || about.std;
         const names = { std: "Glober AI 1.0", deep: "Glober Deep AI 1.1", golub: "Golub Artem 1.0", fischer: "Fischer Ahmad 1.0", werner: "Werner Kamen 1.0" };
         $("gl-title").textContent = names[mode] || names.std;
         $("gl-fab").textContent = "🤖 " + (names[mode] || names.std);
-        $("gl-fischer-wrap").classList.toggle("hidden", mode !== "fischer");
+        $("gl-fischer-wrap").classList.toggle("hidden", mode !== "fischer"); $("gl-fischer-side-panel").classList.toggle("hidden", mode !== "fischer" || fischerMode !== "game"); $("gl-fischer-side").value = fischerSideChoice;
         $("gl-model").value = mode; $("gl-output").value = outputFormat; $("gl-fischer-mode").value = fischerMode;
         if (!wallet) return;
         $("gl-wallet").textContent = `💎 ${wallet.gems} · 🔑 ${wallet.freeKeys}/${wallet.maxFree} + ${wallet.paidKeys} куплених · 🔥 ${wallet.streakDays} дн.` +
@@ -5561,7 +5571,8 @@
         } catch (_) { showNotification("Не вдалося відкрити збережені чати."); }
     };
     $("gl-output").onchange = () => { outputFormat = $("gl-output").value; };
-    $("gl-fischer-mode").onchange = () => { fischerMode = $("gl-fischer-mode").value; };
+    $("gl-fischer-mode").onchange = () => { fischerMode = $("gl-fischer-mode").value; paint(); };
+    $("gl-fischer-side").onchange = () => { fischerSideChoice = $("gl-fischer-side").value; };
 
     let attach = null;
     function downloadGeneratedFile(r) {
@@ -5570,15 +5581,15 @@
         const blob = new Blob([bytes], { type: r.mime || "application/octet-stream" }), url = URL.createObjectURL(blob), a = document.createElement("a");
         a.href = url; a.download = r.fileName || "ArTesolymp-file"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
-    async function ask(text, m, fmtType, fishMode) {
-        fmtType = fmtType || outputFormat; fishMode = fishMode || fischerMode;
+    async function ask(text, m, fmtType, fishMode, fishSide) {
+        fmtType = fmtType || outputFormat; fishMode = fishMode || fischerMode; fishSide = fishSide || fischerSideChoice;
         const att = attach; attach = null; chip();
         add("user", (att ? "📎 " + att.name + "\n" : "") + text); busy = true; $("gl-send").disabled = true;
         try {
             let r;
             if (fmtType !== "chat") {
                 status("Створюю файл " + fmtType.toUpperCase() + "…");
-                r = await apiRequest("globerCreateArtifact", { message: text, history, attachment: att, type: fmtType, model: m, fischerMode: fishMode });
+                r = await apiRequest("globerCreateArtifact", { message: text, history, attachment: att, type: fmtType, model: m, fischerMode: fishMode, fischerSide: fishSide });
                 if (r.base64) downloadGeneratedFile(r);
                 r.reply = "Готово! Файл " + (r.fileName || "створено") + " сформовано та завантажується.";
             } else if (m === "deep") {
@@ -5592,7 +5603,7 @@
                 }
             } else {
                 status(m === "fischer" ? (fishMode === "game" ? "Fischer грає партію…" : "Fischer аналізує позицію…") : "ШІ думає…");
-                r = await apiRequest("globerChat", { message: text, history, attachment: att, model: m, fischerMode: fishMode, chatId: chatId, aiIdentityBuild: AI_IDENTITY_BUILD });
+                r = await apiRequest("globerChat", { message: text, history, attachment: att, model: m, fischerMode: fishMode, fischerSide: fishSide, chatId: chatId, aiIdentityBuild: AI_IDENTITY_BUILD });
             }
             if (r.wallet) wallet = r.wallet;
             if (fmtType === "chat" && !r.blocked && !r.penalty) {
@@ -5614,14 +5625,14 @@
         if (!text || busy) return; input.value = ""; input.style.height = "auto";
         if (/^https:\/\/\S+$/.test(text)) { add("user", text); return; }   // лише посилання → показуємо вбудовано (iframe), без запиту до ШІ
         if (!navigator.onLine) {   // офлайн: запит стає в чергу й піде після відновлення мережі
-            const q = JSON.parse(localStorage.getItem(QKEY) || "[]"); q.push({ text, mode, outputFormat, fischerMode });
+            const q = JSON.parse(localStorage.getItem(QKEY) || "[]"); q.push({ text, mode, outputFormat, fischerMode, fischerSide: fischerSideChoice });
             localStorage.setItem(QKEY, JSON.stringify(q)); add("user", text); add("bot", "📴 Офлайн. Запит у черзі й відправиться автоматично."); return;
         }
         ask(text, mode);
     }
     async function flush() {
         const q = JSON.parse(localStorage.getItem(QKEY) || "[]"); localStorage.removeItem(QKEY);
-        for (const it of q) await ask(it.text, it.mode, it.outputFormat || "chat", it.fischerMode || "game");
+        for (const it of q) await ask(it.text, it.mode, it.outputFormat || "chat", it.fischerMode || "game", it.fischerSide || "ask");
     }
     window.addEventListener("online", () => { if (authToken) flush(); });
     $("gl-send").onclick = send;
