@@ -1209,7 +1209,7 @@
          * Інтеграція Google Apps Script:
          * Після оновлення серверного коду опублікуйте нову версію Web App.
          */
-        const API_URL = "https://script.google.com/macros/s/AKfycbywVezH5sQHNh_5eeioaiC8HGT0rAbOKD6S-AOEyZDxRpZrkfNuDNodjSq2wUAZ845m/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbwcA9IIzgToACUpmKrydMjBJrTiHVf7kJjeM7MOdgUibpgfY1ZfOLViPMHT4zF0mkeO/exec";
         const DEMO_TEST_ID = "demo-olympiad-tabs";
         let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
         let currentTheme = 'light-blue';
@@ -2049,7 +2049,15 @@
                 if (value === null || value === undefined || value === "") value = "Без відповіді";
                 answer.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
                 card.appendChild(answer);
-                if (response.type === "text" || response.type === "code") {
+                if (response.type === "text") {
+                    const aiInfo = document.createElement("div");
+                    aiInfo.className = "rounded-lg theme-accent-bg-light border theme-border p-3 text-xs whitespace-pre-wrap";
+                    aiInfo.textContent = response.details && response.details.aiGraded
+                        ? `Автоматична оцінка ШІ: ${response.score} / ${response.maxScore} балів.\n${response.details.feedback || ""}`
+                        : `Оцінка ШІ: ${response.score} / ${response.maxScore} балів.`;
+                    card.appendChild(aiInfo);
+                }
+                if (response.type === "code") {
                     const row = document.createElement("div");
                     row.className = "flex flex-wrap items-center gap-2";
                     const scoreInput = document.createElement("input");
@@ -2087,40 +2095,6 @@
                     row.append(scoreInput, scoreLabel, save);
                     card.appendChild(row);
                     card.appendChild(commentInput);
-                    if (response.type === "text") {
-                        const aiRow = document.createElement("div");
-                        aiRow.className = "mt-2 space-y-2";
-                        const instructions = document.createElement("textarea");
-                        instructions.rows = 2;
-                        instructions.placeholder = "Критерії для AI-перевірки (інструкція викладача)";
-                        instructions.value = response.aiPrompt || "";
-                        instructions.className = "w-full p-2 rounded-lg border theme-border theme-bg-card text-xs";
-                        const aiBtn = document.createElement("button");
-                        aiBtn.className = "px-3 py-2 rounded-lg border theme-border text-xs font-bold hover:border-sky-400";
-                        aiBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI-перевірка (лише числова оцінка)';
-                        const aiResult = document.createElement("div");
-                        aiResult.className = "hidden rounded-lg theme-accent-bg-light border theme-border p-3 text-xs whitespace-pre-wrap font-bold";
-                        aiBtn.onclick = async () => {
-                            aiBtn.disabled = true; aiBtn.textContent = "AI перевіряє відповідь…";
-                            try {
-                                const reviewed = await apiRequest("reviewTextAnswer", {
-                                    attemptId: attempt.attemptId,
-                                    questionId: response.questionId,
-                                    title: response.title || "",
-                                    description: response.description || "",
-                                    instructions: instructions.value || "",
-                                    maxScore: response.maxScore,
-                                    answer: response.answer || ""
-                                });
-                                scoreInput.value = String(reviewed.score);
-                                aiResult.textContent = `Рекомендована оцінка ШІ: ${reviewed.score} / ${reviewed.maxScore}\n${reviewed.feedback ? 'Пояснення: ' + reviewed.feedback + '\n' : ''}Натисніть «Зберегти оцінку», щоб підтвердити її.`;
-                                aiResult.classList.remove("hidden");
-                            } catch (err) { aiResult.textContent = err.message || "Не вдалося перевірити відповідь."; aiResult.classList.remove("hidden"); }
-                            finally { aiBtn.disabled = false; aiBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI-перевірка (лише числова оцінка)'; }
-                        };
-                        aiRow.append(instructions, aiBtn, aiResult);
-                        card.appendChild(aiRow);
-                    }
                 }
                 container.appendChild(card);
             });
@@ -2586,8 +2560,10 @@
                 const a=Array.isArray(answer)?answer:[], c=Array.isArray(q.correct)?q.correct:[];
                 if(a.length===(q.matchItems||[]).length && c.length===a.length && c.every((v,i)=>a[i]!==null&&a[i]!==undefined&&a[i]!==""&&Number(a[i])===Number(v))) score=points;
             } else if(q.type==="date" && normalizeDateAnswer(answer) && normalizeDateAnswer(answer)===normalizeDateAnswer(q.correctDate)) score=points;
-            else if(q.type==="text" || (q.type==="code" && q.codeScoreMode==="manual")) {
-                needsReview=true; message="Потрібне оцінювання викладача.";
+            else if(q.type==="text") {
+                needsReview=true; message="Попередній перегляд не запускає AI-оцінювання. У реальному проходженні текстову відповідь автоматично оцінить ШІ.";
+            } else if(q.type==="code" && q.codeScoreMode==="manual") {
+                needsReview=true; message="Для цього завдання автор не налаштував автоматичну перевірку коду.";
             } else if(q.type==="code") {
                 const b=(window.bestCode||{})[q.id];
                 if(b && b.total) score=Number(b.score)||0;
@@ -2636,12 +2612,15 @@
                     message:String(data.message||""),details:data.details||{}};
                 out.dataset.snapshot=snapshot;
                 if(data.needsReview) {
-                    out.textContent=`Відповідь збережена: ${Number(data.score)||0} / ${Number(data.maxScore)||Number(q.points)||0} балів. ${data.message||"Потрібне оцінювання викладача."} Бал буде враховано після підтвердження.`;
+                    out.textContent=data.message && /попередній перегляд/i.test(data.message)
+                        ? data.message
+                        : `Відповідь збережена: ${Number(data.score)||0} / ${Number(data.maxScore)||Number(q.points)||0} балів. ${data.message||"Потрібна додаткова перевірка."}`;
                     out.className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs";
                 } else {
                     let extra="";
                     if(data.details && data.details.totalTests) extra=` Пройдено тестів: ${data.details.passedTests}/${data.details.totalTests}.`;
-                    out.textContent=`За цю відповідь: ${Number(data.score)||0} / ${Number(data.maxScore)||Number(q.points)||0} балів. Бал збережено для фінального результату.${extra}`;
+                    if(data.details && data.details.aiGraded && data.details.feedback) extra+=` Пояснення ШІ: ${data.details.feedback}`;
+                    out.textContent=`Відповідь збережена: ${Number(data.score)||0} / ${Number(data.maxScore)||Number(q.points)||0} балів.${extra}`;
                     out.className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold";
                 }
                 renderPills(); renderInTestTabs();
@@ -2818,7 +2797,7 @@
                 let resultHtml="";
                 if(cached && cached.snapshot===snapshot) {
                     const extra=cached.details&&cached.details.totalTests?` Пройдено тестів: ${cached.details.passedTests}/${cached.details.totalTests}.`:"";
-                    resultHtml=`<div id="answer-check-result" data-snapshot="${escapeHtml(snapshot)}" class="mt-3 rounded-xl border ${cached.needsReview?'border-amber-500/40 bg-amber-500/10':'border-emerald-500/40 bg-emerald-500/10'} p-3 text-xs">${cached.needsReview?'Відповідь збережена: ': 'За цю відповідь: '}${Number(cached.score)||0} / ${Number(cached.maxScore)||Number(q.points)||0} балів. ${escapeHtml(cached.message|| (cached.needsReview?'Потрібне оцінювання викладача.':'Бал збережено для фінального результату.'))}${extra}</div>`;
+                    resultHtml=`<div id="answer-check-result" data-snapshot="${escapeHtml(snapshot)}" class="mt-3 rounded-xl border ${cached.needsReview?'border-amber-500/40 bg-amber-500/10':'border-emerald-500/40 bg-emerald-500/10'} p-3 text-xs">${cached.needsReview?'Відповідь збережена: ': 'За цю відповідь: '}${Number(cached.score)||0} / ${Number(cached.maxScore)||Number(q.points)||0} балів. ${escapeHtml(cached.message|| (cached.needsReview?'Потрібна додаткова перевірка.':'Бал збережено для фінального результату.'))}${extra}</div>`;
                 } else {
                     resultHtml=`<div id="answer-check-result" class="mt-3 rounded-xl border theme-border p-3 text-xs theme-text-secondary">Після перевірки тут з’явиться бал за поточну відповідь.</div>`;
                 }
@@ -5275,7 +5254,7 @@
     "use strict";
     const $ = id => document.getElementById(id);
     const QKEY = "at_glober_queue";
-    const AI_IDENTITY_BUILD = "artesolymp-ai-fischer-concise-v7";
+    const AI_IDENTITY_BUILD = "artesolymp-ai-autograde-v9";
     const VALID_AI_MODES = ["std", "deep", "golub", "fischer", "werner"];
     const modeStoreKey = () => "at_glober_selected_mode:" + String(authToken || "guest").slice(0, 48);
     let mode = "std", outputFormat = "chat", fischerMode = "game", busy = false, wallet = null, history = [], tick = null;
@@ -5604,7 +5583,7 @@
                 r.reply = "Готово! Файл " + (r.fileName || "створено") + " сформовано та завантажується.";
             } else if (m === "deep") {
                 status("Отримувач передає запит Головному планувальнику...");
-                r = await apiRequest("globerStart", { message: text, history, attachment: att });
+                r = await apiRequest("globerStart", { message: text, history, attachment: att, aiIdentityBuild: AI_IDENTITY_BUILD });
                 if (r.wallet) { wallet = r.wallet; paint(); }
                 while (!r.done) {
                     status(r.status);
@@ -5616,8 +5595,8 @@
                 r = await apiRequest("globerChat", { message: text, history, attachment: att, model: m, fischerMode: fishMode, chatId: chatId, aiIdentityBuild: AI_IDENTITY_BUILD });
             }
             if (r.wallet) wallet = r.wallet;
-            if (fmtType === "chat" && m !== "deep" && !r.blocked && !r.penalty) {
-                const expected = ({std:"Glober AI 1.0",golub:"Golub Artem 1.0",fischer:"Fischer Ahmad 1.0",werner:"Werner Kamen 1.0"})[m] || "Glober AI 1.0";
+            if (fmtType === "chat" && !r.blocked && !r.penalty) {
+                const expected = ({std:"Glober AI 1.0",deep:"Glober Deep AI 1.1",golub:"Golub Artem 1.0",fischer:"Fischer Ahmad 1.0",werner:"Werner Kamen 1.0"})[m] || "Glober AI 1.0";
                 if (r.aiIdentityBuild !== AI_IDENTITY_BUILD || r.modelId !== m || r.identity !== expected) {
                     const got = r.identity || "нет метки версии (старый сервер)";
                     add("bot", "⚠️ ПОДКЛЮЧЕНА СТАРАЯ ВЕРСИЯ СЕРВЕРА. Выбрано: " + expected + ". Сервер сообщил: " + got + ". Это означает, что API_URL в index.html ведёт на старое развертывание либо в Apps Script не опубликована новая версия. Пока сервер не обновлён, я не буду выдавать ответ от другой личности за ответ выбранного ИИ.");
