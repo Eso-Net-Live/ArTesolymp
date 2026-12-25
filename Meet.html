@@ -109,7 +109,7 @@ body{background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--at-acc
 <div id="toast" class="hidden" role="status"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbyWKN8Vc8bJlv2BP6ls_oMEuw-j73N574JgVykXape66nHm3hOR0YK90mBIdF149Ykr/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwGGGx4ydSI-uPnb6KIXncWKuBAh4WLroRKA_WI29WT36BzhfulH9XCTHdB3MmeMSVX/exec";
 let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
 let currentUser = null, currentScope = "dm", contacts = [], classes = [], toastTimer = null;
 function showNotification(message){const t=document.getElementById("toast");t.textContent=String(message||"");t.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),3600);}
