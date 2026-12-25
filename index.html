@@ -907,6 +907,11 @@
                     </select>
                 </div>
                 <div class="sm:col-span-3">
+                    <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Дата публікації (необов’язково):</label>
+                    <input type="datetime-local" id="builder-publication" class="w-full p-3 rounded-xl border theme-border theme-bg-card text-sm font-bold focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <p class="mt-1 text-[11px] theme-text-secondary">Залиште порожнім для негайної публікації. Якщо вибрати майбутню дату, тест або олімпіада з’явиться в каталозі автоматично у зазначений час.</p>
+                </div>
+                <div class="sm:col-span-3">
                     <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Дедлайн (дата та час закриття тесту):</label>
                     <input type="datetime-local" id="builder-deadline" class="w-full p-3 rounded-xl border theme-border theme-bg-card text-sm font-bold focus:outline-none focus:ring-2 focus:ring-sky-500">
                 </div>
@@ -1027,6 +1032,10 @@
                     <select id="task-difficulty" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
                         <option>Новачок</option><option>Легкий</option><option selected>Середній</option><option>Практичний</option><option>Складний</option><option>Експерт</option><option>Хардкор</option><option>Максимальний</option>
                     </select>
+                </label>
+                <label class="sm:col-span-2 text-xs font-bold theme-text-secondary">Дата публікації (необов’язково)
+                    <input type="datetime-local" id="task-publication" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm">
+                    <span class="block mt-1 text-[11px] theme-text-secondary">Порожнє поле — опублікувати одразу; майбутня дата — опублікувати автоматично у вибраний час.</span>
                 </label>
                 <label class="sm:col-span-2 text-xs font-bold theme-text-secondary">Публікація
                     <select id="task-visibility" class="mt-1 w-full p-3 rounded-xl border theme-border theme-bg-card text-sm"><option value="public">Публічна — у списку задач</option><option value="private">Приватна — лише для мене</option></select>
@@ -1904,7 +1913,7 @@
                     row.appendChild(label);
                     const meta = document.createElement("div");
                     meta.className = "text-[11px] theme-text-secondary mb-2";
-                    meta.textContent = t.kind === "task" ? `Практична задача · ${t.isPublic ? "публічна" : "приватна"} · ${t.difficulty || "Середній"} · теги: ${(t.tags || []).join(", ")}` : `${t.kind === "olympiad" ? "Олімпіада" : "Тест"} · ${t.isPublic ? "публічна" : "приватна"} · ${t.hasPassword ? "з паролем" : "без пароля"} · ${t.allowRepeat ? "повторне проходження дозволено" : "лише один раз"} · до ${new Date(t.deadline).toLocaleString("uk-UA")}`;
+                    meta.textContent = `${t.kind === "task" ? `Практична задача · ${t.difficulty || "Середній"} · теги: ${(t.tags || []).join(", ")}` : `${t.kind === "olympiad" ? "Олімпіада" : "Тест"} · ${t.hasPassword ? "з паролем" : "без пароля"} · ${t.allowRepeat ? "повторне проходження дозволено" : "лише один раз"}`} · ${t.status === "scheduled" ? `заплановано на ${new Date(t.publicationAt).toLocaleString("uk-UA")}` : (t.isPublic ? "публічна" : "приватна")}`;
                     row.appendChild(meta);
                     const controls = document.createElement("div");
                     controls.className = "flex flex-wrap gap-3";
@@ -3292,6 +3301,7 @@
             document.getElementById('builder-desc').value = "";
             document.getElementById('builder-code').value = "w" + Math.floor(1000 + Math.random() * 9000) + "w";
             document.getElementById('builder-deadline').value = "";
+            document.getElementById('builder-publication').value = "";
             document.getElementById('builder-visibility').value = "private";
             document.getElementById('builder-allow-repeat').value = "false";
             document.getElementById('builder-kind').value = "test";
@@ -3322,6 +3332,7 @@
                 document.getElementById('builder-desc').value = t.description || "";
                 document.getElementById('builder-code').value = t.code || "";
                 document.getElementById('builder-deadline').value = toLocalDateTimeInput(t.deadline);
+                document.getElementById('builder-publication').value = toLocalDateTimeInput(t.publicationAt);
                 document.getElementById('builder-visibility').value = t.isPublic ? "public" : "private";
                 document.getElementById('builder-allow-repeat').value = t.allowRepeat ? "true" : "false";
                 document.getElementById('builder-kind').value = t.kind || "test";
@@ -3847,6 +3858,7 @@
             const desc = document.getElementById('builder-desc').value.trim();
             let code = document.getElementById('builder-code').value.trim();
             const deadline = document.getElementById('builder-deadline').value;
+            const publicationAt = document.getElementById('builder-publication').value;
             const password = document.getElementById('builder-password').value;
             const removePassword = document.getElementById('builder-remove-password').checked;
 
@@ -3880,6 +3892,7 @@
                 title, description: desc,
                 code,
                 deadline: deadline ? new Date(deadline).toISOString() : new Date(Date.now() + 365 * 86400000).toISOString(),
+                publicationAt: publicationAt ? new Date(publicationAt).toISOString() : '',
                 isPublic: document.getElementById("builder-visibility").value === "public",
                 allowRepeat: document.getElementById("builder-allow-repeat").value === "true",
                 kind: document.getElementById("builder-kind").value,
@@ -3959,6 +3972,7 @@
             document.getElementById('task-tags').value = '';
             document.getElementById('task-difficulty').value = 'Середній';
             document.getElementById('task-visibility').value = 'public';
+            document.getElementById('task-publication').value = '';
             builderTabs = ['Завдання'];
             builderQuestions = [defaultTaskQuestion()];
             renderBuilderQuestions();
@@ -4101,6 +4115,7 @@
                 const payload = {
                     title, description, kind: 'task', difficulty: document.getElementById('task-difficulty').value,
                     tags, isPublic: document.getElementById('task-visibility').value === 'public',
+                    publicationAt: document.getElementById('task-publication').value ? new Date(document.getElementById('task-publication').value).toISOString() : '',
                     allowRepeat: true, deadline: '2099-12-31T23:59:59.000Z', code: '', password: '',
                     antiCheat: {enabled: false}, tabs: ['Завдання'], questions: [q]
                 };
@@ -4127,6 +4142,7 @@
                 document.getElementById('task-tags').value = (t.tags || []).join(', ');
                 document.getElementById('task-difficulty').value = t.difficulty || 'Середній';
                 document.getElementById('task-visibility').value = t.isPublic ? 'public' : 'private';
+                document.getElementById('task-publication').value = toLocalDateTimeInput(t.publicationAt);
                 const loaded = (t.questions || [])[0] || {};
                 const next = {...defaultTaskQuestion(), ...loaded, id: Date.now(), tabName: 'Завдання'};
                 if (!['code', 'single', 'multiple', 'text', 'date', 'matching'].includes(String(next.type || ''))) next.type = 'single';
