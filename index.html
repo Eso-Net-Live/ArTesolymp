@@ -1209,7 +1209,7 @@
          * Інтеграція Google Apps Script:
          * Після оновлення серверного коду опублікуйте нову версію Web App.
          */
-        const API_URL = "https://script.google.com/macros/s/AKfycbyfbjAp65md89ChqR_yEy9652GJycSrM3OBottRGUmT-gU57KV7U8BGHxPg1UNAO5TP/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbwGGGx4ydSI-uPnb6KIXncWKuBAh4WLroRKA_WI29WT36BzhfulH9XCTHdB3MmeMSVX/exec";
         const DEMO_TEST_ID = "demo-olympiad-tabs";
         let authToken = localStorage.getItem("artesolymp_remember_token") || sessionStorage.getItem("artesolymp_token") || "";
         let currentTheme = 'light-blue';
@@ -5254,7 +5254,7 @@
     "use strict";
     const $ = id => document.getElementById(id);
     const QKEY = "at_glober_queue";
-    const AI_IDENTITY_BUILD = "artesolymp-ai-fix-all-v13";
+    const AI_IDENTITY_BUILD = "artesolymp-ai-fix-all-v14-json-reliability";
     const VALID_AI_MODES = ["std", "deep", "golub", "fischer", "werner"];
     const modeStoreKey = () => "at_glober_selected_mode:" + String(authToken || "guest").slice(0, 48);
     let mode = "std", outputFormat = "chat", fischerMode = "game", busy = false, wallet = null, history = [], tick = null;
